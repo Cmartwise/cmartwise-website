@@ -29,3 +29,7 @@ planning/
 # (Canva backfills, draft notes, publish scripts). Same publish-whole-root
 # risk as everything else above — never publish.
 student-notes/
+
+# Client contract templates + signed contracts — commercial/personal data,
+# never publish (netlify.toml publishes the repo root).
+contracts/

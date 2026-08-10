@@ -100,26 +100,53 @@ const SUPABASE_ANON = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFz
 
 const sb = supabase.createClient(SUPABASE_URL, SUPABASE_ANON)
 
-// Parse token from URL hash (Supabase puts it there for invite + recovery)
-const hash   = window.location.hash.substring(1)
-const params = Object.fromEntries(new URLSearchParams(hash))
-const type   = params.type  // 'invite' or 'recovery'
-const token  = params.access_token
+// Preferred path: our own email templates link straight to this page with
+// ?token_hash=...&type=... (so the visible link in the email matches our
+// sending domain instead of the raw supabase.co project URL — avoids spam
+// filters flagging a sender/link domain mismatch). We verify it client-side.
+const query       = new URLSearchParams(window.location.search)
+const qTokenHash  = query.get('token_hash')
+const qType       = query.get('type')
 
-if (!token) {
-  // No token — show error card
+// Legacy fallback: Supabase's default {{ .ConfirmationURL }} redirect puts
+// access_token/refresh_token in the URL hash. Kept in case an old email link
+// (sent before this change) is still used, or for OAuth-style redirects.
+const hash        = window.location.hash.substring(1)
+const hashParams  = Object.fromEntries(new URLSearchParams(hash))
+const hType       = hashParams.type
+const hToken      = hashParams.access_token
+
+let type = qType || hType || null
+
+function showErrorCard() {
   document.getElementById('card-set').style.display   = 'none'
   document.getElementById('card-error').style.display = 'block'
-} else {
-  // Set session from the token so Supabase knows who we are
-  sb.auth.setSession({ access_token: token, refresh_token: params.refresh_token || '' })
+}
 
-  if (type === 'invite') {
+function applyTypeUI(t) {
+  if (t === 'invite') {
     document.getElementById('card-title').textContent = 'Welcome to the portal!'
     document.getElementById('card-sub').textContent   = 'Choose a password to activate your account.'
     document.getElementById('reset-btn').textContent  = 'Activate account & enter portal'
   }
 }
+
+async function initSession() {
+  if (qTokenHash && qType) {
+    const { error } = await sb.auth.verifyOtp({ token_hash: qTokenHash, type: qType })
+    if (error) { showErrorCard(); return }
+    type = qType
+    applyTypeUI(type)
+  } else if (hToken) {
+    await sb.auth.setSession({ access_token: hToken, refresh_token: hashParams.refresh_token || '' })
+    type = hType
+    applyTypeUI(type)
+  } else {
+    showErrorCard()
+  }
+}
+
+initSession()
 
 function checkStrength(val) {
   const fill = document.getElementById('strength-fill')
