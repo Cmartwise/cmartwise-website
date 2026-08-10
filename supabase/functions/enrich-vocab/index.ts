@@ -73,6 +73,12 @@ function parseJsonLoose(raw: string): any {
 // Gated by accents_checked (schema-vocab-accents-checked.sql) rather than
 // a null grammar field, so it sweeps the WHOLE table over repeated runs —
 // old rows and anything added later — not just unenriched ones.
+//
+// mode 'reclassify' — one-at-a-time Sonnet re-check for word_type/infinitive
+// combinations the batched 'basic' pass (Haiku) sometimes gets wrong: a
+// single word tagged word_type='phrase', or a non-verb with infinitive set
+// to itself. No tracking column needed — a term that's still wrong after
+// re-checking just matches the suspect filter again on the next run.
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders })
 
@@ -94,9 +100,12 @@ Deno.serve(async (req) => {
 
     const body = await req.json().catch(() => ({}))
     const studentId: string | undefined = body.studentId || undefined
-    const mode: string = body.mode === 'verb-detail' ? 'verb-detail' : body.mode === 'accents' ? 'accents' : 'basic'
-    const defaultBatch = mode === 'verb-detail' ? 3 : mode === 'accents' ? 20 : 12
-    const maxBatch = mode === 'verb-detail' ? 6 : mode === 'accents' ? 40 : 20
+    const mode: string = body.mode === 'verb-detail' ? 'verb-detail'
+      : body.mode === 'accents' ? 'accents'
+      : body.mode === 'reclassify' ? 'reclassify'
+      : 'basic'
+    const defaultBatch = mode === 'verb-detail' ? 3 : mode === 'accents' ? 20 : mode === 'reclassify' ? 8 : 12
+    const maxBatch = mode === 'verb-detail' ? 6 : mode === 'accents' ? 40 : mode === 'reclassify' ? 15 : 20
     const batchSize = Math.min(Math.max(Number(body.batchSize) || defaultBatch, 1), maxBatch)
 
     const apiKey = Deno.env.get('ANTHROPIC_API_KEY')
@@ -302,6 +311,98 @@ Critical rules:
 
       const remaining = await countRemaining()
       return json({ done: remaining === 0, processed: updated, corrected, remaining })
+    }
+
+    if (mode === 'reclassify') {
+      // Fixes two known failure modes from the batched 'basic' pass (Haiku
+      // judging many terms together in one JSON call occasionally gets a
+      // single word's word_type wrong): (1) word_type='phrase' stamped on
+      // something that is a single word — a genuine phrase is always
+      // multi-word — and (2) a self-referential infinitive (infinitive ===
+      // term) stamped onto a non-verb. #2 is what was pushing nouns and
+      // adjectives into the portal's Verbs tab, since the UI used to treat
+      // "has a populated infinitive" as "is a verb" regardless of word_type.
+      // Runs ONE term at a time with Sonnet (not batched, not Haiku) since
+      // precision matters more than speed for a one-time correction pass
+      // over a small suspect set. Self-healing/resumable like the other
+      // modes: a term that still comes back wrong just stays in the suspect
+      // set and gets retried whenever this is run again.
+      const isSuspect = (r: { term: string; word_type: string | null; infinitive: string | null }) => {
+        const term = (r.term || '').trim()
+        const wt = (r.word_type || '').toLowerCase().trim()
+        const inf = (r.infinitive || '').trim()
+        const singleWordPhrase = wt === 'phrase' && term.length > 0 && !/\s/.test(term)
+        const selfRefInfinitive = !!inf && wt !== 'verb' && inf.toLowerCase() === term.toLowerCase()
+        return singleWordPhrase || selfRefInfinitive
+      }
+
+      const fetchSuspects = async () => {
+        let q = supabase
+          .from('vocab_master')
+          .select('id, term, translation, word_type, infinitive')
+          .or('word_type.eq.phrase,infinitive.not.is.null')
+          .order('created_at', { ascending: true })
+        if (studentId) q = q.eq('student_id', studentId)
+        const { data, error } = await q
+        if (error) throw new Error(error.message)
+        return (data || []).filter(isSuspect)
+      }
+
+      const allSuspects = await fetchSuspects()
+      const rows = allSuspects.slice(0, batchSize)
+
+      if (rows.length === 0) {
+        return json({ done: true, processed: 0, remaining: 0 })
+      }
+
+      let updated = 0
+      const failures: string[] = []
+
+      for (const r of rows) {
+        try {
+          const prompt = `You are a European Portuguese grammar reference assistant. A term in a student's vocabulary list was potentially misclassified by an earlier automated pass — look at it fresh and classify it accurately. Note: "Portuguese" always means European Portuguese, not Brazilian.
+
+Term: "${r.term}" (English translation given: "${r.translation || ''}")
+
+Return ONLY valid JSON, no markdown fences, in this exact schema:
+{"phonetic": "<simple pronunciation guide, readable by an English speaker with no IPA training>", "word_type": "<one of: noun, verb, adjective, adverb, pronoun, preposition, conjunction, article, interjection, phrase>", "tense": "<verb tense — empty string if not a verb>", "person": "<grammatical person — empty string if not a verb>", "infinitive": "<the verb's infinitive/dictionary form — empty string if this is NOT a verb>", "gender": "<'masculine' or 'feminine' for nouns/adjectives — empty string otherwise>", "article": "<the definite article that pairs with this noun, e.g. 'o'/'a' — empty string if not a noun>", "usage_note": "<one short useful note, or empty string>"}
+
+Be precise: "word_type" should be "phrase" ONLY if this is a genuine multi-word expression — a single word is never a phrase. "infinitive" must be an empty string unless this term truly is a verb (in any conjugated form) — do not repeat the term itself as the infinitive unless it genuinely is one.`
+
+          const message = await client.messages.create({
+            model: 'claude-sonnet-5',
+            max_tokens: 500,
+            messages: [{ role: 'user', content: prompt }],
+          })
+
+          const textBlock = message.content.find((b): b is { type: 'text'; text: string } => b.type === 'text')
+          if (!textBlock) throw new Error('Model response had no text content block.')
+          const v = parseJsonLoose(textBlock.text)
+
+          const { error: updErr } = await supabase
+            .from('vocab_master')
+            .update({
+              phonetic: v?.phonetic || null,
+              word_type: v?.word_type || null,
+              tense: v?.tense || null,
+              person: v?.person || null,
+              infinitive: v?.infinitive || null,
+              gender: v?.gender || null,
+              article: v?.article || null,
+              usage_note: v?.usage_note || null,
+            })
+            .eq('id', r.id)
+          if (updErr) throw new Error(updErr.message)
+          updated++
+        } catch (e) {
+          // Leave untouched — it still matches the suspect filter, so it'll
+          // be picked up and retried next run rather than silently dropped.
+          failures.push(`${r.term}: ${e instanceof Error ? e.message : String(e)}`)
+        }
+      }
+
+      const stillSuspect = await fetchSuspects()
+      return json({ done: stillSuspect.length === 0, processed: updated, remaining: stillSuspect.length, failed: failures.length, failures })
     }
 
     // ── mode === 'basic' ──

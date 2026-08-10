@@ -330,15 +330,26 @@ function showPageTab(tab) {
   if (tab === 'vocab') loadVocab()
 }
 
-const VOCAB_CATEGORY_LABELS = { vocabulary: 'Vocabulary', grammar: 'Grammar', verb: 'Verbs', 'verb-reference': 'Verbs', finance: 'Finance', home: 'Home', general: 'General' }
+// Tabs are grouped by actual part of speech (word_type), not topic — a noun
+// stays under Nouns even if an earlier enrichment pass wrongly filled in an
+// infinitive for it. 'pending' catches anything not yet run through grammar
+// enrichment (word_type still null) — see [[project_cmartwise_portal]] for
+// the reclassification pass that cleans up already-mistagged rows.
+const WORD_TYPE_LABELS = {
+  verb: 'Verbs', noun: 'Nouns', adjective: 'Adjectives', adverb: 'Adverbs',
+  pronoun: 'Pronouns', preposition: 'Prepositions', conjunction: 'Conjunctions',
+  article: 'Articles', interjection: 'Interjections', phrase: 'Phrases & Expressions',
+  pending: 'Not yet classified',
+}
+const VOCAB_SECTION_ORDER = ['verb', 'noun', 'adjective', 'adverb', 'pronoun', 'preposition', 'conjunction', 'article', 'interjection', 'phrase', 'pending']
 
 let vocabData = []
 
 function vocabSection(v) {
-  const hasInfinitive = !!(v.infinitive && String(v.infinitive).trim())
-  if (v.word_type === 'verb' || hasInfinitive) return 'verb'
+  const wt = (v.word_type || '').toLowerCase().trim()
+  if (wt && WORD_TYPE_LABELS[wt]) return wt
   if (v.category === 'verb-reference') return 'verb'
-  return v.category || 'general'
+  return 'pending'
 }
 
 async function loadVocab() {
@@ -388,11 +399,17 @@ function renderVocab() {
     if (!groups[sec]) groups[sec] = []
     groups[sec].push(v)
   })
-  const catOrder = Object.keys(groups).sort((a, b) => a.localeCompare(b))
+  const catOrder = Object.keys(groups).sort((a, b) => {
+    const ia = VOCAB_SECTION_ORDER.indexOf(a), ib = VOCAB_SECTION_ORDER.indexOf(b)
+    if (ia === -1 && ib === -1) return a.localeCompare(b)
+    if (ia === -1) return 1
+    if (ib === -1) return -1
+    return ia - ib
+  })
 
   wrap.innerHTML = catOrder.map(cat => `
     <details class="vocab-cat"${q ? ' open' : ''}>
-      <summary class="vocab-cat-title vocab-cat-header"><span class="vocab-cat-arrow">▸</span>${esc(VOCAB_CATEGORY_LABELS[cat] || cat)} · ${groups[cat].length}</summary>
+      <summary class="vocab-cat-title vocab-cat-header"><span class="vocab-cat-arrow">▸</span>${esc(WORD_TYPE_LABELS[cat] || cat)} · ${groups[cat].length}</summary>
       <div class="vocab-grid">
         ${groups[cat].map(v => renderVocabCard(v, cat)).join('')}
       </div>

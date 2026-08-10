@@ -368,6 +368,14 @@ h1,h2,h3,.greeting-name,.card-title,.page-title,.dash-card-title,.setup-title,.r
       <button class="btn primary" id="accents-fix-btn" onclick="runFixAccents()">Fix Portuguese accents</button>
       <div id="accents-fix-progress" style="margin-top:.75rem;font-size:.85rem;color:var(--muted);display:none"></div>
     </div>
+    <div style="background:var(--ivory);border-radius:10px;padding:1.25rem 1.5rem;margin-bottom:1.25rem">
+      <div style="font-size:.85rem;color:var(--ocean);margin-bottom:.75rem">
+        <span id="reclassify-remaining-count">—</span> term(s) look misclassified (e.g. a single word tagged "phrase", or a noun/adjective with an infinitive copied from itself).
+      </div>
+      <p style="font-size:.78rem;color:var(--muted);margin-bottom:.75rem">The bulk grammar pass above occasionally mis-tags a word_type when judging many terms at once. This re-checks just the suspicious ones, one at a time, more carefully. Safe to re-run any time.</p>
+      <button class="btn primary" id="reclassify-btn" onclick="runReclassify()">Fix word-type misclassifications</button>
+      <div id="reclassify-progress" style="margin-top:.75rem;font-size:.85rem;color:var(--muted);display:none"></div>
+    </div>
   </div>
 
 </div>
@@ -1106,6 +1114,32 @@ async function loadVocabAdminTab() {
     const { count: aCount, error: aErr } = await aq
     aEl.textContent = aErr ? '—' : (aCount ?? '—')
   }
+
+  const rEl = document.getElementById('reclassify-remaining-count')
+  if (rEl) {
+    rEl.textContent = await countReclassifySuspects(studentId)
+  }
+}
+
+// Mirrors the suspect filter inside the enrich-vocab 'reclassify' mode —
+// can't express "single word tagged phrase" or "infinitive === term" as a
+// plain count query, so fetch the (small) candidate superset and filter
+// client-side just to show an accurate number before the button is clicked.
+function isVocabReclassifySuspect(r) {
+  const term = (r.term || '').trim()
+  const wt = (r.word_type || '').toLowerCase().trim()
+  const inf = (r.infinitive || '').trim()
+  const singleWordPhrase = wt === 'phrase' && term.length > 0 && !/\s/.test(term)
+  const selfRefInfinitive = !!inf && wt !== 'verb' && inf.toLowerCase() === term.toLowerCase()
+  return singleWordPhrase || selfRefInfinitive
+}
+
+async function countReclassifySuspects(studentId) {
+  let q = sb.from('vocab_master').select('id,term,word_type,infinitive').or('word_type.eq.phrase,infinitive.not.is.null')
+  if (studentId) q = q.eq('student_id', studentId)
+  const { data, error } = await q
+  if (error) return '—'
+  return (data || []).filter(isVocabReclassifySuspect).length
 }
 
 async function runEnrichVocab() {
@@ -1241,6 +1275,53 @@ async function runFixAccents() {
   } catch (e) {
     progress.textContent = 'Error: ' + e.message + '. Has schema-vocab-accents-checked.sql been run?'
     showToast('Accent check failed: ' + e.message, true)
+  } finally {
+    btn.disabled = false
+    loadVocabAdminTab()
+  }
+}
+
+async function runReclassify() {
+  const btn = document.getElementById('reclassify-btn')
+  const progress = document.getElementById('reclassify-progress')
+  const studentId = document.getElementById('vocab-student-filter')?.value || ''
+  const { data: { session } } = await sb.auth.getSession()
+
+  btn.disabled = true
+  progress.style.display = 'block'
+  let totalProcessed = 0
+  let totalFailed = 0
+  const allFailures = []
+
+  try {
+    while (true) {
+      progress.textContent = `Re-checking… ${totalProcessed} fixed so far` +
+        (totalFailed ? `, ${totalFailed} skipped after errors` : '') + ' (one term at a time).'
+      const res = await fetch(SUPABASE_URL + '/functions/v1/enrich-vocab', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': 'Bearer ' + session?.access_token
+        },
+        body: JSON.stringify({ studentId: studentId || undefined, mode: 'reclassify', batchSize: 8 })
+      })
+      const d = await res.json()
+      if (d.error) throw new Error(d.error)
+      totalProcessed += d.processed || 0
+      totalFailed += d.failed || 0
+      if (d.failures?.length) allFailures.push(...d.failures)
+      document.getElementById('reclassify-remaining-count').textContent = d.remaining ?? '—'
+      if (d.done || !d.processed) break
+    }
+    progress.textContent = `Done — re-classified ${totalProcessed} term(s).` +
+      (totalFailed ? ` ${totalFailed} had errors and were left as-is — safe to retry.` : '')
+    if (allFailures.length) {
+      progress.innerHTML += `<div style="margin-top:.5rem;color:var(--terra);font-size:.78rem"><strong>Errors (retry later):</strong><br>${allFailures.map(f => esc(f)).join('<br>')}</div>`
+    }
+    showToast(totalFailed ? `Re-classified ${totalProcessed} term(s), ${totalFailed} failed` : `Re-classified ${totalProcessed} term(s)`)
+  } catch (e) {
+    progress.textContent = 'Error: ' + e.message
+    showToast('Re-classification failed: ' + e.message, true)
   } finally {
     btn.disabled = false
     loadVocabAdminTab()
