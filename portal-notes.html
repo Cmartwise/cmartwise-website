@@ -339,9 +339,10 @@ const WORD_TYPE_LABELS = {
   verb: 'Verbs', noun: 'Nouns', adjective: 'Adjectives', adverb: 'Adverbs',
   pronoun: 'Pronouns', preposition: 'Prepositions', conjunction: 'Conjunctions',
   article: 'Articles', interjection: 'Interjections', phrase: 'Phrases & Expressions',
+  'grammar-note': 'Grammar & Rules',
   pending: 'Not yet classified',
 }
-const VOCAB_SECTION_ORDER = ['verb', 'noun', 'adjective', 'adverb', 'pronoun', 'preposition', 'conjunction', 'article', 'interjection', 'phrase', 'pending']
+const VOCAB_SECTION_ORDER = ['verb', 'noun', 'adjective', 'adverb', 'pronoun', 'preposition', 'conjunction', 'article', 'interjection', 'phrase', 'grammar-note', 'pending']
 
 let vocabData = []
 
@@ -440,7 +441,7 @@ function renderVocabCard(v, cat) {
       </div>
       ${enriched ? `
         <div class="vocab-chips">
-          ${v.word_type ? `<span class="vocab-chip ${vocabTypeClass(v.word_type)}">${esc(v.word_type)}</span>` : ''}
+          ${v.word_type ? `<span class="vocab-chip ${vocabTypeClass(v.word_type)}">${esc(v.word_type === 'grammar-note' ? 'grammar note' : v.word_type)}</span>` : ''}
           ${v.regularity ? `<span class="vocab-chip regularity">${esc(v.regularity)}</span>` : ''}
           ${v.tense ? `<span class="vocab-chip tense">${esc(v.tense)}</span>` : ''}
           ${v.person ? `<span class="vocab-chip person">${esc(v.person)}</span>` : ''}

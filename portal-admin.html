@@ -370,9 +370,9 @@ h1,h2,h3,.greeting-name,.card-title,.page-title,.dash-card-title,.setup-title,.r
     </div>
     <div style="background:var(--ivory);border-radius:10px;padding:1.25rem 1.5rem;margin-bottom:1.25rem">
       <div style="font-size:.85rem;color:var(--ocean);margin-bottom:.75rem">
-        <span id="reclassify-remaining-count">—</span> term(s) look misclassified (e.g. a single word tagged "phrase", or a noun/adjective with an infinitive copied from itself).
+        <span id="reclassify-remaining-count">—</span> term(s) look misclassified — "phrase" used as a catch-all (on real verbs, and on grammar-topic labels like "ser vs estar" that aren't vocabulary items at all), or a noun/adjective with an infinitive copied from itself.
       </div>
-      <p style="font-size:.78rem;color:var(--muted);margin-bottom:.75rem">The bulk grammar pass above occasionally mis-tags a word_type when judging many terms at once. This re-checks just the suspicious ones, one at a time, more carefully. Safe to re-run any time.</p>
+      <p style="font-size:.78rem;color:var(--muted);margin-bottom:.75rem">The bulk grammar pass above occasionally mis-tags a word_type when judging many terms at once. This re-checks just the suspicious ones, one at a time, more carefully — genuine grammar-topic labels get moved to their own "Grammar & Rules" section instead of Phrases &amp; Expressions. Safe to re-run any time.</p>
       <button class="btn primary" id="reclassify-btn" onclick="runReclassify()">Fix word-type misclassifications</button>
       <div id="reclassify-progress" style="margin-top:.75rem;font-size:.85rem;color:var(--muted);display:none"></div>
     </div>
@@ -1122,20 +1122,22 @@ async function loadVocabAdminTab() {
 }
 
 // Mirrors the suspect filter inside the enrich-vocab 'reclassify' mode —
-// can't express "single word tagged phrase" or "infinitive === term" as a
-// plain count query, so fetch the (small) candidate superset and filter
-// client-side just to show an accurate number before the button is clicked.
+// can't express "non-canonical word_type" or "infinitive === term" as a
+// plain count query, so fetch the (small) full table and filter client-side
+// just to show an accurate number before the button is clicked.
+const VOCAB_CANONICAL_TYPES = new Set(['noun', 'verb', 'adjective', 'adverb', 'pronoun', 'preposition', 'conjunction', 'article', 'interjection', 'phrase'])
 function isVocabReclassifySuspect(r) {
   const term = (r.term || '').trim()
   const wt = (r.word_type || '').toLowerCase().trim()
   const inf = (r.infinitive || '').trim()
-  const singleWordPhrase = wt === 'phrase' && term.length > 0 && !/\s/.test(term)
+  const nonCanonical = !!wt && !VOCAB_CANONICAL_TYPES.has(wt)
+  const isPhrase = wt === 'phrase'
   const selfRefInfinitive = !!inf && wt !== 'verb' && inf.toLowerCase() === term.toLowerCase()
-  return singleWordPhrase || selfRefInfinitive
+  return nonCanonical || isPhrase || selfRefInfinitive
 }
 
 async function countReclassifySuspects(studentId) {
-  let q = sb.from('vocab_master').select('id,term,word_type,infinitive').or('word_type.eq.phrase,infinitive.not.is.null')
+  let q = sb.from('vocab_master').select('id,term,word_type,infinitive')
   if (studentId) q = q.eq('student_id', studentId)
   const { data, error } = await q
   if (error) return '—'
