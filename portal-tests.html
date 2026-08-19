@@ -126,6 +126,13 @@ nav{position:sticky;top:0;z-index:100;display:flex;align-items:center;gap:20px;p
 .explanation.show{display:block}
 
 .passage-block{background:var(--cream);border-radius:var(--radius);padding:1.5rem;margin-bottom:1.5rem;line-height:1.8;font-size:.95rem;color:var(--ink)}
+/* Each exam text gets its own boxed card. The real CIPLE reading paper puts
+   Texto A/B/C in visually separate frames; running them together as one
+   paragraph made the questions much harder than the real exam. */
+.passage-set{margin-bottom:1.5rem;display:flex;flex-direction:column;gap:.9rem}
+.passage-card{background:var(--cream);border:1px solid var(--border);border-radius:var(--radius);padding:1.15rem 1.35rem}
+.passage-card .passage-label{font-family:'Quicksand';font-weight:700;font-size:.82rem;letter-spacing:.04em;color:var(--primary);text-transform:uppercase;margin-bottom:.5rem}
+.passage-card .passage-text{line-height:1.75;font-size:.95rem;color:var(--ink);white-space:pre-line}
 
 .audio-card{background:#fff;border-radius:var(--radius);padding:1.5rem;margin-bottom:1.5rem;box-shadow:var(--shadow)}
 .audio-title{font-family:'Quicksand';font-weight:700;font-size:.95rem;color:var(--ink);margin-bottom:.25rem}
@@ -456,8 +463,52 @@ async function startTest() {
   }
 }
 
+// A question whose options are blank, or are just their own letter labels, is
+// unanswerable — the student sees "A" with nothing beside it. The generator now
+// rejects these server-side; this is the second line of defence, because a
+// broken item silently costs the student marks on a test they can't answer.
+function isUsableQuestion(q) {
+  if (!q || !String(q.question || '').trim()) return false
+  if (q.type === 'multiple_choice' || q.type === 'matching' || q.type === 'multi_select') {
+    const opts = (q.options || []).map(o => String(o ?? '').trim())
+    const L = ['A','B','C','D','E','F']
+    if (opts.length < 2) return false
+    if (opts.some(o => !o)) return false
+    // Every option being its own letter label = the generator copied the
+    // schema's placeholders. Checking "every" rather than "any" on purpose:
+    // a single-letter option can be a real Portuguese answer (a, à, e, o).
+    if (opts.every((o, i) => new RegExp('^' + L[i] + '[).:]?$', 'i').test(o))) return false
+  }
+  return true
+}
+
+function sanitiseTestData() {
+  let dropped = 0
+  const filter = list => {
+    const kept = (list || []).filter(q => { const ok = isUsableQuestion(q); if (!ok) dropped++; return ok })
+    return kept
+  }
+  if (selectedSection === 'reading') testData.questions = filter(testData.questions)
+  if (selectedSection === 'listening') {
+    testData.tracks = (testData.tracks || []).map(t => ({ ...t, questions: filter(t.questions) }))
+                                            .filter(t => (t.questions || []).length)
+  }
+  return dropped
+}
+
 function setupTest() {
   answers = {}; currentQ = 0; transcripts = {}
+  // Per-test state, not per-session: without this reset a second listening test
+  // in the same sitting inherits "no more plays" from the first one and the
+  // student can never hear the audio.
+  playsLeft = {}; window._trackScripts = {}
+
+  const dropped = sanitiseTestData()
+  if (dropped) {
+    alert(`${dropped} question${dropped > 1 ? 's were' : ' was'} generated incorrectly and ${dropped > 1 ? 'have' : 'has'} been removed. Your test is ${getQuestions().length} question${getQuestions().length === 1 ? '' : 's'} long.`)
+  }
+  if (!getQuestions().length) { alert('That test came back empty. Please generate it again.'); showScreen('setup'); return }
+
   document.getElementById('test-type-label').textContent = selectedTest
   document.getElementById('test-section-label').textContent = selectedSection.charAt(0).toUpperCase() + selectedSection.slice(1)
 
@@ -499,7 +550,7 @@ function renderQuestion() {
   if (!total) { submitTest(); return }
 
   const q = questions[currentQ]
-  const pct = ((currentQ) / total) * 100
+  const pct = ((currentQ + 1) / total) * 100
   document.getElementById('progress-bar').style.width = pct + '%'
   document.getElementById('progress-text').textContent = `${currentQ + 1} / ${total}`
   document.getElementById('test-question-label').textContent = `Question ${currentQ + 1} of ${total}`
@@ -517,11 +568,45 @@ function renderQuestion() {
   else if (selectedSection === 'speaking') renderSpeakingQ(q, content)
 }
 
+// The generator now returns passages as [{label,text}]. Older payloads (and any
+// cached test still in flight) return a single `passage` string with the texts
+// run together, so split that on its own labels rather than showing one wall of
+// text: "Texto A: … Texto B: …" is three separate documents on the real paper.
+function getPassages() {
+  if (Array.isArray(testData.passages) && testData.passages.length) {
+    return testData.passages
+      .map(p => ({ label: String(p?.label || '').trim(), text: String(p?.text || '').trim() }))
+      .filter(p => p.text)
+  }
+  const raw = String(testData.passage || '').trim()
+  if (!raw) return []
+  const labelRe = /(^|\s)((?:Texto|Text|Passage|Passagem|Secção|Section)\s+[A-Z0-9][:.\)]?)\s*/g
+  const marks = []
+  let m
+  while ((m = labelRe.exec(raw)) !== null) marks.push({ at: m.index + m[1].length, label: m[2].replace(/[:.\)]$/, ''), end: labelRe.lastIndex })
+  if (marks.length < 2) return [{ label: '', text: raw }]
+  return marks.map((mk, i) => ({
+    label: mk.label,
+    text: raw.slice(mk.end, i + 1 < marks.length ? marks[i + 1].at : raw.length).trim(),
+  })).filter(p => p.text)
+}
+
+function renderPassages(passages) {
+  if (!passages.length) return ''
+  return `<div class="passage-set">${passages.map(p => `
+    <div class="passage-card">
+      ${p.label ? `<div class="passage-label">${esc(p.label)}</div>` : ''}
+      <div class="passage-text">${esc(p.text)}</div>
+    </div>`).join('')}</div>`
+}
+
 function renderReadingQ(q, container) {
-  const showPassage = currentQ === 0 && testData.passage
+  const passages = getPassages()
+  const showPassage = currentQ === 0 && passages.length
+  const label = passages.length > 1 ? 'Show the texts again ↓' : 'Show the text again ↓'
   container.innerHTML = `
-    ${showPassage ? `<div class="passage-block">${esc(testData.passage)}</div>` : ''}
-    ${!showPassage && testData.passage ? `<details style="margin-bottom:1rem"><summary style="font-size:.82rem;color:var(--muted);cursor:pointer">Show passage again ↓</summary><div class="passage-block" style="margin-top:.75rem">${esc(testData.passage)}</div></details>` : ''}
+    ${showPassage ? renderPassages(passages) : ''}
+    ${!showPassage && passages.length ? `<details style="margin-bottom:1rem"><summary style="font-size:.82rem;color:var(--muted);cursor:pointer">${label}</summary><div style="margin-top:.75rem">${renderPassages(passages)}</div></details>` : ''}
     <div class="question-block">
       <div class="q-num">Question ${currentQ + 1}</div>
       <div class="q-text">${esc(q.question)}</div>
@@ -606,7 +691,9 @@ function renderListeningQ(q, container, allQs) {
     ` : `
       <div style="background:var(--sand);border-radius:12px;padding:.75rem 1rem;margin-bottom:1rem;font-size:.82rem;color:var(--muted)">
         🎧 Track: <strong style="color:var(--ink)">${esc(track.title)}</strong> —
-        <span style="cursor:pointer;color:var(--primary);text-decoration:underline" onclick="playAudio('${trackId}')">replay (${playsLeft[trackId]} left)</span>
+        ${playsLeft[trackId] > 0
+          ? `<span style="cursor:pointer;color:var(--primary);text-decoration:underline" onclick="playAudio('${trackId}')">replay (${playsLeft[trackId]} left)</span>`
+          : `<span style="opacity:.6">no plays left</span>`}
       </div>
     `}
     <div class="question-block">
@@ -805,10 +892,17 @@ async function submitTest() {
     if (selectedSection === 'reading' || selectedSection === 'listening') {
       detail = buildReviewDetail()
       score = scoreFromDetail(detail)
-      breakdown = { 'Correct answers': Math.round(score) + '/100' }
+      const gradable = detail.filter(d => d.is_correct !== null)
+      breakdown = {
+        'Correct': `${gradable.filter(d => d.is_correct).length}/${gradable.length}`,
+        'Score': Math.round(score) + '%',
+      }
     } else if (selectedSection === 'writing') {
       score = await scoreWriting()
-      breakdown = { Completion: '—', Vocabulary: '—', Grammar: '—' }
+      // Word count is all this can honestly measure without a marker in the
+      // loop — labelling it "Vocabulary"/"Grammar" implied a judgement the app
+      // never made, and a student could hit 100 by padding to the word count.
+      breakdown = { 'Length target': Math.round(score) + '%' }
     } else if (selectedSection === 'speaking') {
       const result = await scoreSpeaking()
       score = result.overall_score || 0
@@ -853,7 +947,25 @@ function isAnswerCorrect(q, studentAnswer) {
     }
     return String(studentText || '').trim().toLowerCase() === correctRaw.toLowerCase()
   }
+  if (q.type === 'gap_fill') return gapFillVerdict(q, studentAnswer) !== 'wrong'
   return String(studentAnswer).trim().toLowerCase() === String(q.correct).trim().toLowerCase()
+}
+
+// Gap-fill was an exact string match, so "coracao" scored zero against
+// "coração" — punishing a student for not having a Portuguese keyboard rather
+// than for not knowing the word. Accent-blind matches now count as correct but
+// are flagged in the review, because accents DO count on the real CAPLE paper.
+function stripAccents(s) {
+  return String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+}
+function gapFillVerdict(q, studentAnswer) {
+  const tidy = s => String(s ?? '').trim().toLowerCase().replace(/^["'(\[]+|["'.,;:!?)\]]+$/g, '').replace(/\s+/g, ' ')
+  const given = tidy(studentAnswer)
+  const want = tidy(q.correct)
+  if (!given) return 'wrong'
+  if (given === want) return 'exact'
+  if (stripAccents(given) === stripAccents(want)) return 'accents'
+  return 'wrong'
 }
 
 function buildReviewDetail() {
@@ -869,6 +981,7 @@ function buildReviewDetail() {
       student_answer: studentAnswer,
       correct_answer: isGradable ? q.correct : null,
       is_correct: isCorrect,
+      accent_slip: q.type === 'gap_fill' && gapFillVerdict(q, studentAnswer) === 'accents',
       explanation: q.explanation || null
     }
   })
@@ -904,7 +1017,14 @@ async function scoreSpeaking() {
 
   if (!allTranscripts.trim()) return { overall_score: 0, coach_note: 'No speech was recorded.' }
 
-  const part = parts[0]
+  // Every part's task, not just part 1: the transcript being sent covers the
+  // whole test, so handing the evaluator only "Fala sobre ti." made it judge a
+  // roleplay and a negotiation against an introduction prompt.
+  const promptContext = parts
+    .map((p, i) => `Part ${i + 1} (${p.type || 'speaking'}): ${p.topic || p.instruction || ''}`)
+    .filter(s => s.trim())
+    .join('\n')
+
   const res = await fetch(EVALUATE_SPEAKING_FN, {
     method: 'POST',
     headers: {
@@ -913,7 +1033,7 @@ async function scoreSpeaking() {
     },
     body: JSON.stringify({
       transcript: allTranscripts,
-      prompt: part?.topic || part?.instruction || '',
+      prompt: promptContext,
       language: ['IELTS','GRE'].includes(selectedTest) ? 'English' : 'Portuguese',
       level: selectedTest,
       rubric: testData.evaluation_rubric || {}
@@ -923,15 +1043,52 @@ async function scoreSpeaking() {
   return await res.json()
 }
 
+// The result used to be labelled on one universal CEFR ladder, so 90% on a
+// CIPLE paper reported "C1+" — a level an A2 exam cannot possibly evidence, and
+// the same nonsense on GRE. Each exam now reports in its own currency.
+function resultVerdict(score) {
+  const s = Math.round(score)
+
+  // CAPLE publishes the real thresholds: Muito Bom 85-100, Bom 70-84,
+  // Suficiente 55-69, and 55% is the pass mark.
+  if (['CIPLE', 'DEPLE', 'DIPLE'].includes(selectedTest)) {
+    const level = { CIPLE: 'A2', DEPLE: 'B1', DIPLE: 'B2' }[selectedTest]
+    if (s >= 85) return { band: `Muito Bom · ${level}`, title: 'Well above the pass mark' }
+    if (s >= 70) return { band: `Bom · ${level}`, title: 'Comfortably passing' }
+    if (s >= 55) return { band: `Suficiente · ${level}`, title: 'A pass, with room to firm up' }
+    return { band: `Abaixo de 55% · ${level}`, title: 'Below the CAPLE pass mark' }
+  }
+
+  // IELTS reports bands, not percentages. Anchored on IDP's published Academic
+  // Reading conversion (15/40 = 5, 23/40 = 6, 30/40 = 7, 35/40 = 8); the rest
+  // is interpolated, so it is an estimate on a short practice set, not a band.
+  if (selectedTest === 'IELTS') {
+    const band = s >= 97 ? '9' : s >= 92 ? '8.5' : s >= 87 ? '8' : s >= 82 ? '7.5'
+              : s >= 75 ? '7' : s >= 66 ? '6.5' : s >= 57 ? '6' : s >= 47 ? '5.5'
+              : s >= 37 ? '5' : s >= 30 ? '4.5' : '4 or below'
+    return { band: `≈ Band ${band}`, title: 'Estimated from a short practice set' }
+  }
+
+  // GRE Verbal is a 130-170 scaled score built from a full-length adaptive
+  // test. Inventing one from 7 questions would be fiction, so report accuracy.
+  if (selectedTest === 'GRE') {
+    return {
+      band: `${s}% correct`,
+      title: s >= 80 ? 'Strong verbal accuracy' : s >= 60 ? 'Solid, keep drilling' : 'Worth more practice',
+    }
+  }
+
+  return { band: `${s}%`, title: s >= 70 ? 'Good work!' : 'Keep practising' }
+}
+
 function showResults(score, breakdown, feedback, detail) {
   document.getElementById('result-score').textContent = Math.round(score)
   document.getElementById('score-circle').style.background =
     `conic-gradient(#D9724C ${Math.round((score/100)*360)}deg, #F0E4CE 0)`
 
-  const band = score >= 85 ? 'C1+' : score >= 70 ? 'B2' : score >= 55 ? 'B1' : score >= 40 ? 'A2' : 'A1'
-  document.getElementById('result-band').textContent = band
-  document.getElementById('result-title').textContent =
-    score >= 80 ? 'Excellent result!' : score >= 60 ? 'Good work!' : score >= 40 ? 'Keep practising' : 'Room to grow'
+  const verdict = resultVerdict(score)
+  document.getElementById('result-band').textContent = verdict.band
+  document.getElementById('result-title').textContent = verdict.title
 
   const breakdownEl = document.getElementById('results-breakdown')
   breakdownEl.innerHTML = Object.entries(breakdown).map(([k, v]) => `
@@ -965,10 +1122,15 @@ function showResults(score, breakdown, feedback, detail) {
       ${feedback.coach_note ? `<div class="coach-note">"${esc(feedback.coach_note)}"<br><br>— Cédric</div>` : ''}
     `
   } else {
-    feedbackEl.innerHTML = `
+    feedbackEl.innerHTML = selectedSection === 'writing' ? `
+      <div class="feedback-section">
+        <div class="feedback-title">About this score</div>
+        <p style="font-size:.9rem;color:var(--muted);line-height:1.6">This only measures whether you hit the length the real exam asks for — nothing here has judged your grammar, vocabulary or structure. Bring the text to your next session with Cédric for the marking that counts.</p>
+      </div>
+    ` : `
       <div class="feedback-section">
         <div class="feedback-title">Result</div>
-        <p style="font-size:.9rem;color:var(--muted)">Score: ${Math.round(score)}/100. Check your coaching notes and resources to work on areas that felt difficult.</p>
+        <p style="font-size:.9rem;color:var(--muted)">Score: ${Math.round(score)}%. Check your coaching notes and resources to work on areas that felt difficult.</p>
       </div>
     `
   }
@@ -997,6 +1159,7 @@ function renderReview(detail) {
           <div class="review-q-text">${esc(d.question)}</div>
           ${(d.is_correct === false || d.type === 'short') ? `<div class="review-answer-row"><span>Your answer:</span> ${esc(formatAnswerDisplay(d, d.student_answer))}</div>` : ''}
           ${d.correct_answer !== null && d.correct_answer !== undefined ? `<div class="review-answer-row correct-row"><span>Correct answer:</span> ${esc(formatAnswerDisplay(d, d.correct_answer))}</div>` : ''}
+          ${d.accent_slip ? `<div class="review-answer-row"><span>Note:</span> counted correct, but the accents were missing — on the real exam that costs the mark.</div>` : ''}
           ${d.explanation ? `<div class="explanation show">${esc(d.explanation)}</div>` : ''}
         </div>
       `).join('')}
