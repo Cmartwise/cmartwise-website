@@ -54,7 +54,7 @@ function parseJsonLoose(raw: string): any {
 }
 
 const DEFAULT_MODEL = 'claude-sonnet-5'
-const MAX_NOTES_PER_RUN = 8  // bounds one run's cost/runtime; any backlog drains over subsequent days
+const MAX_NOTES_PER_RUN = 3  // bounds one run's cost/runtime; 8 blew the edge worker's compute limit mid-run (WORKER_RESOURCE_LIMIT), 3 finishes cleanly. Any backlog drains over subsequent days.
 
 // Runs headless (no logged-in browser session) — triggered once a day by a
 // Cowork scheduled task. Deployed with --no-verify-jwt like generate-test
@@ -121,7 +121,7 @@ NOTE (already sent to the student):
 ${note.content}
 """
 
-Produce ONLY valid JSON (no markdown fences), matching this schema exactly:
+Call the submit_lesson_data tool exactly once, with input matching this shape:
 
 {
   "session_title": "<short descriptive title for this session, e.g. 'Private Equity, Well Water & Portal Feedback'>",
@@ -147,14 +147,78 @@ Guidelines:
 - Keep coach_focus_suggestions specific and actionable, not generic ("keep practising vocabulary" is not acceptable).
 - Every Portuguese word/phrase (vocab_additions terms, exercise prompts/answers) MUST keep its correct diacritics (ã, õ, ç, á, é, í, ó, ú, â, ê, ô, à) — never strip accents.`
 
+        // Tool-use instead of "return raw JSON": the raw-JSON version failed to
+        // parse on ~2 notes out of 3 (unescaped quotes inside Portuguese example
+        // sentences, plus truncation at 4000 tokens), and a note that fails to
+        // parse never leaves the candidate list — it just gets retried, and fails
+        // again, every single day. A tool call is validated JSON by construction.
         const message = await client.messages.create({
           model,
-          max_tokens: 4000,
+          max_tokens: 8000,
+          tools: [{
+            name: 'submit_lesson_data',
+            description: 'Submit the structured data extracted from this coaching note.',
+            input_schema: {
+              type: 'object',
+              properties: {
+                session_title: { type: 'string' },
+                admin_summary: {
+                  type: 'object',
+                  properties: {
+                    level_assessment: {
+                      type: 'object',
+                      properties: { comprehension: { type: 'string' }, speaking: { type: 'string' } },
+                      required: ['comprehension', 'speaking'],
+                    },
+                    what_was_covered: { type: 'array', items: { type: 'string' } },
+                    coach_focus_suggestions: { type: 'array', items: { type: 'string' } },
+                    corrections_flagged: { type: 'array', items: { type: 'string' } },
+                    coach_notes_meta: { type: 'string' },
+                  },
+                  required: ['level_assessment', 'what_was_covered', 'coach_focus_suggestions', 'corrections_flagged', 'coach_notes_meta'],
+                },
+                vocab_additions: {
+                  type: 'array',
+                  items: {
+                    type: 'object',
+                    properties: {
+                      term: { type: 'string' },
+                      translation: { type: 'string' },
+                      category: { type: 'string' },
+                      tags: { type: 'array', items: { type: 'string' } },
+                    },
+                    required: ['term', 'translation'],
+                  },
+                },
+                exercises: {
+                  type: 'array',
+                  items: {
+                    type: 'object',
+                    properties: {
+                      type: { type: 'string', enum: ['flashcard', 'fill_blank', 'open_prompt'] },
+                      prompt: { type: 'string' },
+                      answer: { type: 'string' },
+                      explanation: { type: 'string' },
+                    },
+                    required: ['type', 'prompt', 'answer'],
+                  },
+                },
+              },
+              required: ['session_title', 'admin_summary', 'vocab_additions', 'exercises'],
+            },
+          }],
+          tool_choice: { type: 'tool', name: 'submit_lesson_data' },
           messages: [{ role: 'user', content: prompt }],
         })
-        const textBlock = message.content.find((b): b is { type: 'text'; text: string } => b.type === 'text')
-        if (!textBlock) throw new Error('Model response had no text content block.')
-        const parsed = parseJsonLoose(textBlock.text)
+        const toolBlock: any = message.content.find((b: any) => b.type === 'tool_use')
+        let parsed: any
+        if (toolBlock) {
+          parsed = toolBlock.input
+        } else {
+          const textBlock = message.content.find((b): b is { type: 'text'; text: string } => b.type === 'text')
+          if (!textBlock) throw new Error('Model response had no usable content block.')
+          parsed = parseJsonLoose(textBlock.text)
+        }
 
         const { error: insertErr } = await supabase.from('lesson_drafts').insert({
           student_id: note.student_id,

@@ -1,0 +1,742 @@
+<!DOCTYPE html>
+<html lang="pt-PT">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex,nofollow">
+<title>Teste de Nível de Português — CmartWise</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700&family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --ocean:#1A3A4A; --terra:#C4683A; --sand:#EDE5D8; --ivory:#FAF7F3; --muted:#7A6E64;
+    --line:#DCD2C4; --ok:#2E7D5B; --bad:#B0342C; --white:#fff;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--ivory);color:var(--ocean);font-family:"DM Sans",system-ui,sans-serif;line-height:1.6;-webkit-font-smoothing:antialiased}
+  h1,h2,h3{font-family:"Playfair Display",Georgia,serif;font-weight:700;line-height:1.25;margin:0 0 .5em}
+  h1{font-size:2rem} h2{font-size:1.4rem} h3{font-size:1.08rem}
+  .wrap{max-width:980px;margin:0 auto;padding:0 20px}
+
+  #bar{position:sticky;top:0;z-index:50;background:var(--ocean);color:var(--sand);display:none}
+  #bar .wrap{display:flex;align-items:center;gap:14px;padding:10px 20px;flex-wrap:wrap}
+  #bar .sec{font-family:"Playfair Display",serif;font-size:1.02rem;font-weight:600;flex:1;min-width:180px}
+  #bar .count{font-size:.82rem;opacity:.8}
+  #timer{font-variant-numeric:tabular-nums;font-weight:700;font-size:1.12rem;padding:4px 12px;border:1px solid rgba(237,229,216,.35);border-radius:6px}
+  #timer.warn{background:var(--terra);border-color:var(--terra);color:#fff}
+  .btn{font-family:"DM Sans",sans-serif;font-size:.9rem;font-weight:700;border:none;border-radius:6px;padding:9px 18px;cursor:pointer;background:var(--terra);color:#fff;transition:.15s}
+  .btn:hover{filter:brightness(1.08)} .btn:disabled{opacity:.4;cursor:not-allowed}
+  .btn.ghost{background:transparent;color:var(--sand);border:1px solid rgba(237,229,216,.4)}
+  .btn.ghost:hover{background:rgba(237,229,216,.12)}
+  .btn.sec2{background:var(--ocean)}
+  .btn.big{font-size:1rem;padding:13px 30px}
+
+  .card{background:var(--white);border:1px solid var(--line);border-radius:10px;padding:28px;margin:22px 0}
+  .tag{display:inline-block;background:var(--sand);color:var(--ocean);font-size:.72rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;padding:4px 10px;border-radius:4px;margin-bottom:12px}
+  table.struct{width:100%;border-collapse:collapse;margin:14px 0;font-size:.93rem}
+  table.struct th,table.struct td{border:1px solid var(--line);padding:9px 12px;text-align:left;vertical-align:top}
+  table.struct th{background:var(--sand);font-weight:700}
+  .note{background:var(--sand);border-left:3px solid var(--terra);padding:14px 18px;border-radius:0 6px 6px 0;font-size:.93rem;margin:16px 0}
+  .pt{color:var(--muted);font-style:italic}
+
+  #stage{display:none;padding-bottom:120px}
+  .qhead{display:flex;justify-content:space-between;align-items:baseline;border-bottom:1px solid var(--line);padding-bottom:8px;margin-bottom:16px}
+  .qnum{font-weight:700;font-size:.82rem;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+  .mark{font-size:.8rem;cursor:pointer;user-select:none;color:var(--muted)}
+  .mark input{vertical-align:-2px;margin-right:5px}
+  .directions{font-size:.9rem;margin-bottom:14px;color:var(--muted)}
+  .directions b{color:var(--ocean);font-style:normal}
+  .passage{background:var(--sand);border-radius:8px;padding:20px 24px;margin-bottom:18px;font-size:.97rem}
+  .passage p{margin:0 0 .85em} .passage p:last-child{margin-bottom:0}
+  .passage h4{margin:0 0 10px;font-family:"DM Sans",sans-serif;font-size:.78rem;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+  .stem{font-size:1.03rem;margin-bottom:16px}
+  .blank{display:inline-block;min-width:64px;border-bottom:1.5px solid var(--ocean);text-align:center;font-weight:700}
+  ul.opts{list-style:none;margin:0;padding:0}
+  ul.opts li{margin:0 0 8px}
+  ul.opts label{display:flex;gap:11px;align-items:flex-start;border:1px solid var(--line);border-radius:7px;padding:11px 15px;cursor:pointer;background:var(--white);transition:.12s}
+  ul.opts label:hover{border-color:var(--terra);background:#FFFCF9}
+  ul.opts input{margin-top:5px;flex-shrink:0;accent-color:var(--terra)}
+  ul.opts .ltr{font-weight:700;color:var(--muted);flex-shrink:0;min-width:1.2em}
+  textarea{width:100%;font-family:"DM Sans",sans-serif;font-size:1rem;line-height:1.7;padding:16px;border:1px solid var(--line);border-radius:8px;resize:vertical}
+  textarea:focus{outline:none;border-color:var(--terra)}
+  .wc{font-size:.83rem;color:var(--muted);text-align:right;margin-top:5px}
+
+  .player{background:var(--ocean);color:var(--sand);border-radius:10px;padding:22px;margin-bottom:20px;text-align:center}
+  .player .clip{font-size:.78rem;letter-spacing:.08em;text-transform:uppercase;opacity:.8;margin-bottom:12px}
+  .player .plays{font-size:.83rem;opacity:.85;margin-top:10px}
+  .player button{margin:0 5px}
+  .warnbox{background:#FBEEE8;border:1px solid var(--terra);color:#7a3517;padding:12px 16px;border-radius:8px;font-size:.88rem;margin-bottom:14px}
+
+  #nav{position:fixed;bottom:0;left:0;right:0;background:var(--white);border-top:1px solid var(--line);z-index:40;display:none}
+  #nav .wrap{display:flex;align-items:center;gap:10px;padding:12px 20px;flex-wrap:wrap}
+  #dots{display:flex;gap:5px;flex:1;flex-wrap:wrap}
+  .dot{width:27px;height:27px;border-radius:5px;border:1px solid var(--line);background:#fff;font-size:.76rem;font-weight:700;color:var(--muted);cursor:pointer;padding:0}
+  .dot.done{background:var(--ocean);color:#fff;border-color:var(--ocean)}
+  .dot.cur{outline:2px solid var(--terra);outline-offset:1px}
+  .dot.flag{border-color:var(--terra);border-width:2px}
+
+  .levelhero{background:var(--ocean);color:var(--sand);border-radius:12px;padding:32px;text-align:center;margin:18px 0}
+  .levelhero .lvl{font-family:"Playfair Display",serif;font-size:4.2rem;font-weight:700;color:#fff;line-height:1}
+  .levelhero .desc{font-size:1rem;margin-top:10px;opacity:.92;max-width:640px;margin-left:auto;margin-right:auto}
+  .bars{margin:18px 0}
+  .barrow{display:flex;align-items:center;gap:12px;margin-bottom:9px;font-size:.9rem}
+  .barrow .bl{width:38px;font-weight:700;flex-shrink:0}
+  .barrow .track{flex:1;height:20px;background:var(--sand);border-radius:10px;overflow:hidden}
+  .barrow .fill{height:100%;border-radius:10px;background:var(--terra)}
+  .barrow .fill.strong{background:var(--ok)}
+  .barrow .fill.weak{background:var(--muted)}
+  .barrow .pv{width:96px;text-align:right;font-variant-numeric:tabular-nums;color:var(--muted);flex-shrink:0;font-size:.85rem}
+  .skillgrid{display:flex;gap:14px;flex-wrap:wrap;margin:16px 0}
+  .skcard{flex:1;min-width:150px;background:var(--sand);border-radius:9px;padding:16px}
+  .skcard .lbl{font-size:.72rem;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+  .skcard .big{font-family:"Playfair Display",serif;font-size:1.9rem;font-weight:700;line-height:1.1;margin-top:4px}
+  .skcard .sub{font-size:.8rem;color:var(--muted)}
+
+  .rev{border:1px solid var(--line);border-left-width:4px;border-radius:8px;padding:15px 19px;margin:11px 0;background:#fff}
+  .rev.right{border-left-color:var(--ok)} .rev.wrong{border-left-color:var(--bad)} .rev.blank2{border-left-color:var(--muted)}
+  .rev .rq{font-weight:700;font-size:.78rem;letter-spacing:.05em;text-transform:uppercase;color:var(--muted);margin-bottom:6px}
+  .rev .verdict{font-weight:700;font-size:.88rem}
+  .rev .verdict.right{color:var(--ok)} .rev .verdict.wrong{color:var(--bad)} .rev .verdict.blank2{color:var(--muted)}
+  .rev .exp{font-size:.92rem;margin-top:8px;color:#2c4653}
+  .lvlchip{display:inline-block;background:var(--ocean);color:#fff;font-size:.68rem;font-weight:700;letter-spacing:.06em;padding:2px 7px;border-radius:4px;margin-left:6px;vertical-align:1px}
+  details.pass{margin:8px 0 10px} details.pass summary{cursor:pointer;font-size:.86rem;color:var(--terra);font-weight:500}
+  .scriptbox{background:var(--sand);border-radius:8px;padding:16px 20px;font-size:.94rem;margin:10px 0}
+  ol.tasks>li{margin-bottom:16px}
+  @media print{ #bar,#nav{display:none!important} .card{break-inside:avoid} }
+</style>
+</head>
+<body>
+
+<div id="bar"><div class="wrap">
+  <div class="sec" id="barSec"></div>
+  <div class="count" id="barCount"></div>
+  <div id="timer">00:00</div>
+  <button class="btn ghost" id="btnEnd">Terminar secção</button>
+</div></div>
+
+<!-- ================= INTRO ================= -->
+<div id="intro"><div class="wrap">
+<div class="card">
+  <span class="tag">CmartWise · Português Europeu</span>
+  <h1>Teste de Nível de Português</h1>
+  <p style="font-size:1.05rem">A placement test in <b>European Portuguese</b>, mapped to the Common European Framework (CEFR), levels A1 to C2.<br><span class="pt">Um teste de nivelamento em português europeu, alinhado com o Quadro Europeu Comum de Referência, do nível A1 ao C2.</span></p>
+
+  <table class="struct">
+    <tr><th>#</th><th>Section / Secção</th><th>Items</th><th>Time</th></tr>
+    <tr><td>1</td><td>Vocabulary &amp; usage — <span class="pt">Vocabulário e uso</span></td><td>20</td><td>8 min</td></tr>
+    <tr><td>2</td><td>Grammar &amp; structure — <span class="pt">Gramática e estruturas</span></td><td>25</td><td>12 min</td></tr>
+    <tr><td>3</td><td>Reading — <span class="pt">Compreensão da leitura</span></td><td>17</td><td>16 min</td></tr>
+    <tr><td>4</td><td>Listening — <span class="pt">Compreensão do oral</span></td><td>9</td><td>11 min</td></tr>
+    <tr><td>5</td><td>Writing — <span class="pt">Produção escrita</span></td><td>2 tasks</td><td>20 min</td></tr>
+    <tr><td>—</td><td>Speaking — <span class="pt">Produção oral</span> (teacher-led, prompt sheet in the report)</td><td>4 stages</td><td>~12 min</td></tr>
+  </table>
+  <p><b>67 minutes on screen</b>, plus a speaking interview the teacher runs separately.</p>
+
+  <h3>How the level is calculated</h3>
+  <p>Every one of the 71 auto-scored items is tagged with a CEFR level. Your placement is the highest level at which you answer <b>at least 60%</b> correctly <i>while</i> scoring <b>70% or more</b> at every level below it. This prevents a lucky guess at C1 from outranking gaps at B1 — real ability is cumulative, and so is the score.</p>
+  <p>The C2 band carries only 7 items and is deliberately a ceiling probe rather than a full measurement: it tells you whether the learner is still climbing at the top of the scale, not that they hold a C2 certificate.</p>
+
+  <div class="note"><b>This is European Portuguese, not Brazilian.</b> Several items turn specifically on that difference — pronoun placement (<i>chamo-me</i>, not <i>me chamo</i>), <i>estar a + infinitivo</i> rather than the gerund, and vocabulary such as <i>comboio</i>, <i>telemóvel</i>, <i>casa de banho</i>, <i>talho</i>. A fluent Brazilian speaker will score well but will lose points on these, which is the intended behaviour for placement into a European Portuguese course.</div>
+
+  <h3>Before you start · <span class="pt">Antes de começar</span></h3>
+  <ul>
+    <li>No dictionary, no translator, no help. A wrong answer tells your teacher more than a borrowed right one.<br><span class="pt">Sem dicionário, sem tradutor, sem ajuda. Uma resposta errada diz mais ao seu professor do que uma resposta emprestada.</span></li>
+    <li>If you do not know, guess — nothing is deducted for a wrong answer.<br><span class="pt">Se não souber, adivinhe — não há penalização por resposta errada.</span></li>
+    <li>The test gets harder as it goes. Reaching the end of a section with no idea what you are reading is normal and expected.<br><span class="pt">O teste vai ficando mais difícil. É normal chegar ao fim de uma secção sem perceber tudo.</span></li>
+    <li>Section 4 uses your computer's speech voice. <b>Turn your sound on and test it below.</b><br><span class="pt">A secção 4 usa a voz do computador. Ligue o som e teste-o em baixo.</span></li>
+  </ul>
+
+  <div id="audioCheck" class="note">
+    <b>Sound check · Teste de som</b><br>
+    <span id="voiceStatus">A procurar vozes…</span><br>
+    <button class="btn sec2" id="btnTestVoice" style="margin-top:10px">▶ Ouvir uma frase de teste</button>
+  </div>
+
+  <p style="margin-top:22px"><button class="btn big" id="btnStart">Começar o teste · Begin</button></p>
+  <p style="font-size:.82rem;color:var(--muted);margin-top:14px">CmartWise · cmartwise-coaching.eu — teste de nivelamento interno. Levels map to the CAPLE exam ladder: A2 → CIPLE, B1 → DEPLE, B2 → DIPLE.</p>
+</div>
+</div></div>
+
+<div id="stage"><div class="wrap"><div class="card" id="qcard"></div></div></div>
+
+<div id="nav"><div class="wrap">
+  <button class="btn sec2" id="btnPrev">Anterior</button>
+  <div id="dots"></div>
+  <button class="btn" id="btnNext">Seguinte</button>
+</div></div>
+
+<div id="review" style="display:none"><div class="wrap" id="revWrap"></div></div>
+
+<script>
+/* =====================================================================
+   AUDIO — pt-PT speech synthesis, with optional mp3 override.
+   Drop files named audio/pt-l1.mp3 … pt-l4.mp3 next to this file and
+   they will be used instead of the computer voice.
+   ===================================================================== */
+let ptVoice = null, voiceKind = "none";
+function pickVoice(){
+  const vs = speechSynthesis.getVoices();
+  if(!vs.length) return false;
+  ptVoice = vs.find(v => /pt[-_]PT/i.test(v.lang)) || null;
+  if(ptVoice){ voiceKind = "pt-PT"; }
+  else {
+    ptVoice = vs.find(v => /^pt/i.test(v.lang)) || null;
+    voiceKind = ptVoice ? "pt-BR" : "none";
+  }
+  return true;
+}
+function voiceMsg(){
+  const el = document.getElementById("voiceStatus");
+  if(!el) return;
+  if(voiceKind === "pt-PT") el.innerHTML = "✔ European Portuguese voice found: <b>" + ptVoice.name + "</b>. <span class='pt'>Voz de português europeu encontrada.</span>";
+  else if(voiceKind === "pt-BR") el.innerHTML = "⚠ Only a <b>Brazilian</b> Portuguese voice is available (" + ptVoice.name + "). The listening section will still work, but the accent will not be European. <span class='pt'>Só existe uma voz de português do Brasil.</span>";
+  else el.innerHTML = "✖ No Portuguese voice is installed on this computer. In the listening section you will be able to show the transcript instead, and those 8 items will be marked as not attempted. <span class='pt'>Não há voz portuguesa instalada; poderá ver a transcrição.</span>";
+}
+if("speechSynthesis" in window){
+  pickVoice(); voiceMsg();
+  speechSynthesis.onvoiceschanged = () => { pickVoice(); voiceMsg(); };
+} else { voiceKind = "none"; }
+
+let curAudio = null;
+function stopAll(){
+  if(typeof speechSynthesis !== "undefined") speechSynthesis.cancel();
+  if(curAudio){ try{ curAudio.pause(); curAudio.currentTime = 0; }catch(e){} curAudio = null; }
+}
+function speak(text, rate, onend){
+  speechSynthesis.cancel();
+  const u = new SpeechSynthesisUtterance(text);
+  u.lang = "pt-PT"; u.rate = rate || 0.92; u.pitch = 1;
+  if(ptVoice) u.voice = ptVoice;
+  if(onend) u.onend = onend;
+  speechSynthesis.speak(u);
+}
+
+/* =====================================================================
+   TEST DATA — every item carries a CEFR level tag
+   ===================================================================== */
+const TEXTS = {
+ r1:"<h4>Aviso · Notice</h4><p><b>BIBLIOTECA MUNICIPAL</b><br>Aberta de segunda a sexta-feira, das 9h00 às 18h00.<br>Sábados: das 10h00 às 13h00.<br>Encerrada aos domingos e feriados.</p>",
+ r2:"<h4>Mensagem · Message</h4><p>Olá Sofia,</p><p>Como estás? Escrevo-te de Aveiro, onde estou a passar uns dias com a minha irmã. O tempo tem estado bom, embora um pouco ventoso. Ontem fomos de barco pela ria e comemos ovos-moles — uma delícia!</p><p>Regresso a Lisboa na quinta-feira à tarde, por isso podemos jantar juntas na sexta, se estiveres livre. Diz-me alguma coisa.</p><p>Beijinhos,<br>Marta</p>",
+ r3:"<h4>Notícia · News article</h4><p>Cada vez mais portugueses optam por passar férias no interior do país. Segundo dados do Turismo de Portugal, as dormidas em alojamentos rurais cresceram 18% no último ano, enquanto na faixa costeira o aumento não passou dos 4%.</p><p>Os motivos são vários: preços mais acessíveis, menos aglomerações e um interesse crescente pela gastronomia e pelas tradições locais. Há, contudo, quem alerte para os riscos: sem investimento em transportes e serviços, muitas aldeias não conseguirão acompanhar a procura, e o que hoje é uma oportunidade pode transformar-se em pressão sobre comunidades já frágeis.</p>",
+ r4:"<h4>Opinião · Opinion column</h4><p>Discute-se muito o regresso dos jovens qualificados que emigraram na última década, como se bastasse um incentivo fiscal para inverter uma tendência que tem raízes bem mais fundas.</p><p>O problema não é apenas o salário — é a distância entre a formação que se dá e as funções que se oferecem. Um engenheiro que passa cinco anos a especializar-se dificilmente regressa para exercer tarefas que poderia desempenhar sem metade dessa preparação.</p><p>Enquanto o tecido empresarial não criar procura para o que a universidade produz, os programas de regresso continuarão a atrair sobretudo aqueles que já pensavam voltar por razões familiares — ou seja, precisamente aqueles que não precisavam de ser convencidos.</p>",
+ r5:"<h4>Crónica · Literary column</h4><p>Não sei em que momento a cidade deixou de ser minha. Não houve rutura, nenhum episódio que se possa datar; houve antes uma erosão, a substituição paciente de uma montra por outra, de um nome por outro, até que um dia atravessei a rua onde nasci sem reconhecer uma única porta.</p><p>Dir-se-á que é assim em todo o lado, que as cidades são organismos e que os organismos se renovam — e é verdade, embora essa verdade console pouco. O que me incomoda não é a mudança, é a velocidade com que ela se tornou irrepreensível: quem hoje lamenta o que se perdeu é imediatamente arrumado na gaveta dos saudosistas, como se a memória fosse um defeito de carácter.</p>"
+};
+
+const CLIPS = {
+ l1:{ file:"audio/pt-l1.mp3", rate:0.90,
+      text:"Atenção, senhores passageiros. O comboio com destino ao Porto, das dezasseis horas e trinta, vai partir da linha número quatro. Repito: linha número quatro.",
+      label:"Anúncio numa estação · Station announcement" },
+ l2:{ file:"audio/pt-l2.mp3", rate:0.92,
+      text:"Boa tarde, é da clínica dentária. Ligo para confirmar a sua consulta de amanhã, às dez e um quarto. Se não puder vir, por favor telefone até às seis da tarde de hoje. Obrigada.",
+      label:"Mensagem de voz · Voicemail" },
+ l3:{ file:"audio/pt-l3.mp3", rate:0.98,
+      text:"Olha, eu sei que combinámos jantar fora, mas apeteceu-me tanto ficar por casa. Estou estoirada, tive reuniões o dia inteiro. Que tal ficarmos aqui e encomendarmos qualquer coisa? Fica para a semana o restaurante, prometo. Se preferires mesmo sair, eu vou, não faço drama, mas era capaz de te agradecer imenso se dissesses que sim a ficar.",
+      label:"Mensagem a um amigo · Message to a friend" },
+ l4:{ file:"audio/pt-l4.mp3", rate:1.0,
+      text:"O que se aprovou esta semana não é, ao contrário do que se tem dito, uma reforma. É um ajustamento. Necessário, admito, mas um ajustamento. Mexe-se nos escalões, corrige-se uma injustiça evidente, e fica tudo na mesma no que verdadeiramente importa: quem paga, e sobre que rendimentos. Chamar reforma a isto é gastar uma palavra de que vamos precisar daqui a dois anos, quando a discussão a sério tiver de ser feita.",
+      label:"Comentário de rádio · Radio commentary" }
+};
+
+const SECTIONS = [
+/* ============ 1. VOCABULARY ============ */
+{ id:"vocab", name:"1. Vocabulário e uso · Vocabulary", minutes:8,
+  directions:"Escolha a opção que melhor completa a frase. · <b>Choose the option that best completes the sentence.</b>",
+  questions:[
+  {lvl:"A1", stem:"Ao pequeno-almoço, bebo um <span class='blank'>&nbsp;</span> com leite.", opts:["café","sapato","comboio","livro"], ans:0,
+   exp:"<b>café com leite</b> — the only drinkable item. Note the European Portuguese word <i>pequeno-almoço</i> for breakfast (Brazilian: <i>café da manhã</i>)."},
+  {lvl:"A1", stem:"Está muito calor. Vou abrir a <span class='blank'>&nbsp;</span>.", opts:["colher","janela","parede","cadeira"], ans:1,
+   exp:"<b>janela</b> — window. Basic household nouns: <i>cadeira</i> chair, <i>colher</i> spoon, <i>parede</i> wall."},
+  {lvl:"A1", stem:"Preciso de comprar bilhetes de comboio. Vou à <span class='blank'>&nbsp;</span>.", opts:["farmácia","cozinha","estação","praia"], ans:2,
+   exp:"<b>estação</b> — station. In European Portuguese the train itself is <i>o comboio</i>; Brazilian Portuguese uses <i>o trem</i>."},
+
+  {lvl:"A2", stem:"Não consigo telefonar — esqueci-me do <span class='blank'>&nbsp;</span> em casa.", opts:["tapete","armário","tabuleiro","telemóvel"], ans:3,
+   exp:"<b>telemóvel</b> is the European Portuguese word for a mobile phone (Brazilian: <i>celular</i>). This is one of the clearest EP/BP vocabulary splits."},
+  {lvl:"A2", stem:"Desculpe, onde fica a <span class='blank'>&nbsp;</span>? Preciso de lavar as mãos.", opts:["casa de banho","garagem","sala de estar","varanda"], ans:0,
+   exp:"<b>casa de banho</b> — bathroom in European Portuguese (Brazilian: <i>banheiro</i>, which in Portugal means a lifeguard)."},
+  {lvl:"A2", stem:"O médico disse que devo <span class='blank'>&nbsp;</span> mais devagar e mastigar bem.", opts:["dormir","comer","correr","conduzir"], ans:1,
+   exp:"<b>comer</b> — the clue is <i>mastigar</i> (to chew), which only pairs with eating."},
+
+  {lvl:"B1", stem:"Ele ficou <span class='blank'>&nbsp;</span> quando soube que tinha sido despedido: não conseguia dizer uma palavra.", opts:["satisfeito","esfomeado","estupefacto","apressado"], ans:2,
+   exp:"<b>estupefacto</b> — stunned, speechless. Note the European spelling with <i>-ct-</i>; Brazilian Portuguese writes <i>estupefato</i>."},
+  {lvl:"B1", stem:"Apesar de ter estudado pouco, teve <span class='blank'>&nbsp;</span> e passou no exame.", opts:["medo","razão","pressa","sorte"], ans:3,
+   exp:"<b>ter sorte</b> — to be lucky. Portuguese uses <i>ter</i> for many states English builds with <i>to be</i>: <i>ter sorte, ter razão, ter pressa, ter medo, ter fome</i>."},
+  {lvl:"B1", stem:"Este trabalho é muito <span class='blank'>&nbsp;</span>: passo o dia todo a repetir a mesma tarefa.", opts:["monótono","polémico","arriscado","rentável"], ans:0,
+   exp:"<b>monótono</b> — the second clause defines it: repeating the same task all day."},
+  {lvl:"B1", stem:"Vou ao <span class='blank'>&nbsp;</span> comprar carne para o jantar.", opts:["quiosque","talho","sapateiro","alfaiate"], ans:1,
+   exp:"<b>talho</b> — butcher's shop (Brazilian: <i>açougue</i>). <i>Sapateiro</i> is a cobbler, <i>alfaiate</i> a tailor, <i>quiosque</i> a kiosk."},
+
+  {lvl:"B2", stem:"A empresa decidiu <span class='blank'>&nbsp;</span> custos, reduzindo o número de fornecedores.", opts:["partir","rasgar","cortar","romper"], ans:2,
+   exp:"<b>cortar custos</b> — to cut costs. All four verbs can translate as “to cut/break”, but only <i>cortar</i> collocates with <i>custos</i>. Collocation, not meaning, is what is being tested here."},
+  {lvl:"B2", stem:"O ministro recusou-se a comentar, alegando que o assunto ainda estava <span class='blank'>&nbsp;</span> investigação.", opts:["em cima de","debaixo da","por baixo de","sob"], ans:3,
+   exp:"<b>sob investigação</b> — under investigation, in the abstract sense. <i>Debaixo de</i> and <i>por baixo de</i> are physical position only. Do not confuse <i>sob</i> (under) with <i>sobre</i> (on / about)."},
+  {lvl:"B2", stem:"Ela é uma pessoa muito <span class='blank'>&nbsp;</span>: nunca chega atrasada e cumpre sempre o que promete.", opts:["escrupulosa","hesitante","displicente","melindrosa"], ans:0,
+   exp:"<b>escrupulosa</b> — scrupulous, conscientious. <i>Displicente</i> means careless or offhand — the opposite."},
+  {lvl:"B2", stem:"Depois de tanto trabalho, o resultado foi <span class='blank'>&nbsp;</span>: ninguém apareceu à inauguração.", opts:["previsível","dececionante","irrelevante","gratificante"], ans:1,
+   exp:"<b>dececionante</b> — disappointing. Note the post-1990 European spelling: <i>deceção, dececionante</i> (Brazilian: <i>decepção, decepcionante</i>)."},
+
+  {lvl:"C1", stem:"O relatório é minucioso, mas peca por ser demasiado <span class='blank'>&nbsp;</span>: perde-se em detalhes irrelevantes.", opts:["incisivo","sucinto","prolixo","lacónico"], ans:2,
+   exp:"<b>prolixo</b> — long-winded. <i>Sucinto</i> and <i>lacónico</i> both mean brief, which contradicts “perde-se em detalhes”."},
+  {lvl:"C1", stem:"Fez a crítica de forma <span class='blank'>&nbsp;</span>, sem ferir suscetibilidades.", opts:["contundente","estridente","categórica","subtil"], ans:3,
+   exp:"<b>subtil</b> — subtle, delicate. European spelling keeps the <i>b</i>: <i>subtil</i> (Brazilian: <i>sutil</i>). <i>Contundente</i> means blunt and forceful, which would indeed “ferir suscetibilidades”."},
+  {lvl:"C1", stem:"Aquele raciocínio não se sustenta — é uma <span class='blank'>&nbsp;</span>.", opts:["falácia","evidência","premissa","inferência"], ans:0,
+   exp:"<b>falácia</b> — a fallacy. A <i>premissa</i> is a starting assumption and an <i>inferência</i> a step of reasoning; neither is in itself faulty."},
+  {lvl:"C1", stem:"Depois da discussão, o chefe resolveu <span class='blank'>&nbsp;</span> e os dois voltaram a falar-se.", opts:["fazer uma tempestade num copo de água","deitar água na fervura","meter o pé na argola","dar com os burros na água"], ans:1,
+   exp:"<b>deitar água na fervura</b> — literally “to pour water on the boil”, i.e. to calm a situation down. <i>Meter o pé na argola</i> = to blunder; <i>dar com os burros na água</i> = to fail completely; <i>fazer uma tempestade num copo de água</i> = to make a mountain out of a molehill."},
+
+  {lvl:"C2", stem:"O discurso, embora eloquente, revelou-se <span class='blank'>&nbsp;</span>: prometia muito e não se comprometia com nada.", opts:["peremptório","desassombrado","evasivo","veemente"], ans:2,
+   exp:"<b>evasivo</b> — evasive. The other three all denote forcefulness or directness: <i>veemente</i> vehement, <i>peremptório</i> peremptory, <i>desassombrado</i> fearless and forthright."},
+  {lvl:"C2", stem:"Depois de tantos adiamentos, o processo acabou por ficar <span class='blank'>&nbsp;</span>: nunca mais se falou do assunto.", opts:["a sete pés","em pé de guerra","em pratos limpos","em águas de bacalhau"], ans:3,
+   exp:"<b>ficar em águas de bacalhau</b> — to come to nothing, to fizzle out. Deliberately non-transparent: none of these four can be worked out from Latin roots or from another European language, which is what separates real C2 idiomatic knowledge from cognate-guessing. <i>Pôr em pratos limpos</i> = to clear a matter up; <i>temer a sete pés</i> = to be terrified of; <i>estar em pé de guerra</i> = to be spoiling for a fight."}
+]},
+
+/* ============ 2. GRAMMAR ============ */
+{ id:"gram", name:"2. Gramática e estruturas · Grammar", minutes:12,
+  directions:"Escolha a forma correta. · <b>Choose the correct form.</b>",
+  questions:[
+  {lvl:"A1", stem:"— Como te chamas?<br>— <span class='blank'>&nbsp;</span> Pedro.", opts:["Chamo-me","Chama-me","Eu chama","Me chamo"], ans:0,
+   exp:"<b>Chamo-me</b>. European Portuguese places the reflexive pronoun <i>after</i> the verb (enclisis) in a simple affirmative sentence. <i>Me chamo</i> is standard in Brazil but wrong in Portugal — this single item separates the two varieties faster than any other."},
+  {lvl:"A1", stem:"Nós <span class='blank'>&nbsp;</span> portugueses.", opts:["são","somos","temos","estamos"], ans:1,
+   exp:"<b>somos</b> — <i>ser</i> for permanent identity and nationality. <i>Estar</i> would suggest a temporary state."},
+  {lvl:"A1", stem:"Ela <span class='blank'>&nbsp;</span> dois irmãos.", opts:["é","está","tem","há"], ans:2,
+   exp:"<b>tem</b> — possession uses <i>ter</i>. <i>Há</i> means “there is/are” and takes no personal subject."},
+  {lvl:"A1", stem:"Eu gosto <span class='blank'>&nbsp;</span> música portuguesa.", opts:["em","com","a","de"], ans:3,
+   exp:"<b>gostar de</b> — the verb always takes <i>de</i>. It contracts with the article: <i>gosto de música</i> but <i>gosto da música que puseste</i>."},
+
+  {lvl:"A2", stem:"Ontem <span class='blank'>&nbsp;</span> ao cinema com os meus amigos.", opts:["fui","vou","ia","irei"], ans:0,
+   exp:"<b>fui</b> — pretérito perfeito simples for a completed past event with a fixed time (<i>ontem</i>). <i>Ia</i> (imperfeito) would describe a habit or an interrupted action."},
+  {lvl:"A2", stem:"Neste momento, ela <span class='blank'>&nbsp;</span> a estudar para o teste.", opts:["tem","está","fica","é"], ans:1,
+   exp:"<b>está a estudar</b>. European Portuguese forms the progressive with <i>estar a + infinitivo</i>; Brazilian Portuguese uses the gerund (<i>está estudando</i>). Both are correct Portuguese, but only one is European."},
+  {lvl:"A2", stem:"Se faz favor, <span class='blank'>&nbsp;</span> a porta, minha senhora.", opts:["fechar","fechavas","feche","fechando"], ans:2,
+   exp:"<b>feche</b> — the polite imperative addressed to <i>você / a senhora</i> borrows the present subjunctive form. The infinitive, gerund and imperfect are not imperatives in Portuguese."},
+  {lvl:"A2", stem:"— Já <span class='blank'>&nbsp;</span> o filme?<br>— Não, ainda não.", opts:["verás","vês","vias","viste"], ans:3,
+   exp:"<b>viste</b> — <i>já</i> with a completed action takes the pretérito perfeito simples. Portuguese does not use a present-perfect construction here the way English does."},
+
+  {lvl:"B1", stem:"Amanhã, assim que <span class='blank'>&nbsp;</span> tempo, telefono-te.", opts:["tiver","tivesse","tenho","ter"], ans:0,
+   exp:"<b>tiver</b> — the <i>futuro do conjuntivo</i> (future subjunctive), used after <i>quando, se, assim que, enquanto, logo que</i> when referring to the future. Portuguese is one of very few languages that still has this tense alive and obligatory; missing it is the single most common B1 error."},
+  {lvl:"B1", stem:"Espero que eles <span class='blank'>&nbsp;</span> a horas.", opts:["chegam","cheguem","chegarão","chegariam"], ans:1,
+   exp:"<b>cheguem</b> — verbs of hoping, wishing and doubting trigger the present subjunctive in the subordinate clause."},
+  {lvl:"B1", stem:"Estudei imenso; <span class='blank'>&nbsp;</span>, não passei no exame.", opts:["portanto","porque","contudo","desde que"], ans:2,
+   exp:"<b>contudo</b> — however. The two clauses contrast, so an adversative connector is needed. <i>Portanto</i> (therefore) would reverse the logic. Do not confuse adversatives (<i>contudo, no entanto, porém</i>, which take the indicative) with concessives (<i>embora, ainda que</i>, which take the subjunctive)."},
+  {lvl:"B1", stem:"Na segunda-feira ele disse-me: «Venho amanhã.»<br>Ou seja, ele disse que <span class='blank'>&nbsp;</span> no dia seguinte.", opts:["virá","vem","veio","viria"], ans:3,
+   exp:"<b>viria</b> — reported speech shifts a future into the conditional (<i>futuro do pretérito</i>). Direct: <i>“Venho amanhã.”</i> → Reported: <i>Disse que viria no dia seguinte.</i>"},
+  {lvl:"B1", stem:"Este livro foi escrito <span class='blank'>&nbsp;</span> um autor açoriano.", opts:["por","para","de","com"], ans:0,
+   exp:"<b>por</b> — the agent of a passive construction takes <i>por</i>, contracting with the article (<i>pelo, pela</i>). <i>Para</i> would mark the recipient instead."},
+
+  {lvl:"B2", stem:"Embora <span class='blank'>&nbsp;</span> muito frio, saímos à mesma.", opts:["esteve","estivesse","estaria","estava"], ans:1,
+   exp:"<b>estivesse</b> — <i>embora, ainda que, mesmo que, nem que</i> always take the subjunctive; a past reference gives the imperfeito do conjuntivo."},
+  {lvl:"B2", stem:"Ultimamente, <span class='blank'>&nbsp;</span> trabalhado imenso.", opts:["terei","tinha","tenho","tive"], ans:2,
+   exp:"<b>tenho trabalhado</b> — the <i>pretérito perfeito composto</i>. In Portuguese this is not an English present perfect: it means a repeated or continuous action running from the past up to now. <i>Tenho trabalhado</i> = “I have been working (repeatedly, lately)”, never “I worked once”."},
+  {lvl:"B2", stem:"É importante <b>vocês</b> <span class='blank'>&nbsp;</span> as instruções antes de responderem.", opts:["leem","lendo","ler","lerem"], ans:3,
+   exp:"<b>lerem</b> — the <i>infinitivo pessoal</i> (personal infinitive), inflected for its own subject. Portuguese is almost alone among European languages in having it, and the parallel <i>antes de responderem</i> in the same sentence confirms the pattern."},
+  {lvl:"B2", stem:"Se eu <span class='blank'>&nbsp;</span> mais cedo, teria apanhado o comboio.", opts:["tivesse saído","sairia","tinha saído","saía"], ans:0,
+   exp:"<b>tivesse saído</b> — an unreal past condition takes the pluperfect subjunctive in the <i>se</i> clause and the conditional perfect in the main clause: <i>se tivesse saído… teria apanhado</i>."},
+  {lvl:"B2", stem:"Não conheço ninguém que <span class='blank'>&nbsp;</span> falar mirandês.", opts:["sabe","saiba","saberá","soube"], ans:1,
+   exp:"<b>saiba</b> — an antecedent that is negated or indefinite (<i>ninguém que…, alguém que…, um sítio que…</i>) puts the relative clause into the subjunctive. Mirandese, incidentally, is a real minority language of Portugal: officially recognised by Law 7/99 and co-official locally in the Miranda do Douro area, though Portuguese remains the country's single national official language."},
+
+  {lvl:"C1", stem:"Caso <span class='blank'>&nbsp;</span> necessário, contactaremos o senhor amanhã.", opts:["fosse","é","seja","for"], ans:2,
+   exp:"<b>seja</b> — <i>caso</i> takes the <b>present</b> subjunctive. The trap is <i>for</i>: <i>se for necessário</i> is equally correct Portuguese, but <i>se</i> takes the future subjunctive while <i>caso</i> does not. Knowing which conjunction selects which mood is a C1 distinction."},
+  {lvl:"C1", stem:"Amanhã <span class='blank'>&nbsp;</span> toda a informação de que necessita.", opts:["lhe darei-o","darei-lhe","lhe darei","dar-lhe-ei"], ans:3,
+   exp:"<b>dar-lhe-ei</b> — mesoclisis. In the future and conditional the clitic goes <i>inside</i> the verb, between stem and ending. It survives in formal written European Portuguese and has no equivalent in any other Romance language. <i>Darei-lhe</i> is simply impossible."},
+  {lvl:"C1", stem:"Ele pediu-me o livro e eu <span class='blank'>&nbsp;</span> na semana passada.", opts:["emprestei-lho","lhe o emprestei","emprestei-o-lhe","emprestei-lhe-o"], ans:0,
+   exp:"<b>emprestei-lho</b> — when an indirect and a direct clitic meet they fuse: <i>lhe + o = lho</i>, <i>me + o = mo</i>, <i>te + a = ta</i>, <i>nos + as = no-las</i>. The two pronouns can never simply sit side by side."},
+  {lvl:"C1", stem:"Por muito que <span class='blank'>&nbsp;</span>, não conseguirás convencê-lo.", opts:["insistias","insistas","insistes","insistires"], ans:1,
+   exp:"<b>insistas</b> — <i>por muito que / por mais que</i> is concessive and takes the present subjunctive. <i>Insistires</i> is the future subjunctive, which would need <i>se</i> or <i>quando</i>."},
+  {lvl:"C1", stem:"Segundo o comunicado, o documento <span class='blank'>&nbsp;</span> ontem à noite.", opts:["foi sendo assinado","será assinado","terá sido assinado","tem sido assinado"], ans:2,
+   exp:"<b>terá sido assinado</b> — the future perfect used for <i>supposition about the past</i>: “will presumably have been signed”. Portuguese journalism relies on this to report unconfirmed information, and it is a reliable C1 marker."},
+
+  {lvl:"C2", stem:"<span class='blank'>&nbsp;</span> o que disserem, os resultados falam por si.", opts:["Dizem","Dissessem","Dirão","Digam"], ans:3,
+   exp:"<b>Digam o que disserem</b> — a fixed concessive construction pairing the present subjunctive with the future subjunctive of the same verb: <i>seja como for, haja o que houver, custe o que custar, venha o que vier</i>. Idiomatic, unpredictable from rules, and firmly C2."},
+  {lvl:"C2", stem:"Não fosse a chuva, <span class='blank'>&nbsp;</span> ido à praia.", opts:["teríamos","teremos","haveremos","tenhamos"], ans:0,
+   exp:"<b>teríamos</b> — <i>Não fosse…</i> is a compressed literary counterfactual meaning “had it not been for…”. It behaves as the <i>se</i> clause, so the main clause takes the conditional perfect. In speech many Portuguese say <i>tínhamos ido</i> instead, which is perfectly acceptable — but none of the four options offered here is that form."}
+]},
+
+/* ============ 3. READING ============ */
+{ id:"read", name:"3. Compreensão da leitura · Reading", minutes:16,
+  directions:"Leia o texto e responda. · <b>Read the text and answer.</b>",
+  questions:[
+  {lvl:"A1", passage:"r1", head:"Perguntas 1–2", stem:"A que horas abre a biblioteca ao sábado?", opts:["Às 9h00","Às 10h00","Às 13h00","Às 18h00"], ans:1,
+   exp:"The notice says <i>Sábados: das 10h00 às 13h00</i>. The 9h00–18h00 hours are Monday to Friday."},
+  {lvl:"A1", passage:"r1", stem:"A biblioteca abre ao domingo?", opts:["Sim, de manhã","Sim, à tarde","Não, está encerrada","Só nos feriados"], ans:2,
+   exp:"<i>Encerrada aos domingos e feriados</i> — closed on Sundays and public holidays. <i>Encerrar</i> is the standard word on Portuguese signage; <i>fechado</i> is the everyday equivalent."},
+
+  {lvl:"A2", passage:"r2", head:"Perguntas 3–5", stem:"Onde está a Marta neste momento?", opts:["No Porto","Em casa da Sofia","Em Lisboa","Em Aveiro"], ans:3,
+   exp:"<i>Escrevo-te de Aveiro, onde estou a passar uns dias com a minha irmã.</i>"},
+  {lvl:"A2", passage:"r2", stem:"Quando é que a Marta regressa a Lisboa?", opts:["Na quinta-feira à tarde","Na sexta-feira à noite","No sábado","Na quarta-feira"], ans:0,
+   exp:"<i>Regresso a Lisboa na quinta-feira à tarde.</i> Friday is when she proposes dinner, not when she travels — the two dates are deliberately close together."},
+  {lvl:"A2", passage:"r2", stem:"O que é que a Marta propõe?", opts:["Telefonarem na quinta-feira","Jantarem juntas na sexta-feira","Irem de barco pela ria","Encontrarem-se em Aveiro"], ans:1,
+   exp:"<i>Podemos jantar juntas na sexta, se estiveres livre.</i> The boat trip already happened (<i>ontem fomos</i>)."},
+
+  {lvl:"B1", passage:"r3", head:"Perguntas 6–8", stem:"Quanto cresceram as dormidas em alojamentos rurais no último ano?", opts:["4%","14%","18%","40%"], ans:2,
+   exp:"<i>Cresceram 18% no último ano</i>. The 4% figure belongs to the coastal strip — the text gives both precisely so that the two can be confused."},
+  {lvl:"B1", passage:"r3", stem:"Qual destes NÃO é apontado como motivo para a procura do interior?", opts:["Preços mais acessíveis","Menos aglomerações","Interesse pela gastronomia local","Melhores acessibilidades e transportes"], ans:3,
+   exp:"Transport is mentioned only as something that is <i>missing</i>: <i>sem investimento em transportes e serviços…</i>. Watch for the distractor that takes a real phrase from the text and reverses its role in the argument."},
+  {lvl:"B1", passage:"r3", stem:"Qual é a preocupação levantada no fim do texto?", opts:["Que as aldeias não tenham meios para acompanhar a procura","Que a faixa costeira perca turistas","Que as tradições locais desapareçam","Que os preços no interior venham a subir"], ans:0,
+   exp:"<i>Muitas aldeias não conseguirão acompanhar a procura… pressão sobre comunidades já frágeis.</i> The worry is capacity, not price or lost tradition."},
+
+  {lvl:"B2", passage:"r4", head:"Perguntas 9–13", stem:"Qual é a tese central do texto?", opts:["Os jovens qualificados não querem regressar a Portugal","O problema é estrutural e os incentivos fiscais não lhe tocam","As universidades formam pessoas a mais","Os incentivos fiscais são a melhor forma de atrair emigrantes"], ans:1,
+   exp:"The column concedes nothing to the tax-incentive approach: <i>como se bastasse um incentivo fiscal para inverter uma tendência que tem raízes bem mais fundas</i>. The option about universities training too many people is close to the argument about mismatch, but the author blames employers, not universities."},
+  {lvl:"B2", passage:"r4", stem:"“Aqueles que não precisavam de ser convencidos” refere-se a quem?", opts:["Aos engenheiros mais bem pagos","A quem desconhece os programas de regresso","A quem já tencionava voltar por razões familiares","A quem nunca emigrou"], ans:2,
+   exp:"The preceding clause identifies them: <i>aqueles que já pensavam voltar por razões familiares</i>. The sting is that the programmes reach only the people who needed no persuading — so they achieve nothing."},
+  {lvl:"B2", passage:"r4", stem:"Qual é a atitude do autor perante os programas de regresso?", opts:["Indiferente","Hostil e sem reservas","Entusiasmada","Cética"], ans:3,
+   exp:"<b>Cética</b>. He does not condemn the programmes outright — he argues they miss the cause. That distinction between scepticism and hostility is exactly what the question tests."},
+  {lvl:"B2", passage:"r4", stem:"“Tecido empresarial” significa:", opts:["O conjunto das empresas de um país","Os sindicatos","A legislação laboral","A indústria têxtil"], ans:0,
+   exp:"<b>O conjunto das empresas.</b> <i>Tecido</i> literally means fabric, but <i>tecido empresarial / tecido social</i> is a standard metaphor for the network of firms or of social relations. The textile-industry option is the literal trap."},
+
+  {lvl:"C2", passage:"r4", stem:"A construção “como se bastasse um incentivo fiscal” indica que o autor:", opts:["Considera o incentivo fiscal suficiente","Apresenta como falsa a suposição de que um incentivo baste","Desconhece o efeito dos incentivos fiscais","Defende que se criem mais incentivos"], ans:1,
+   exp:"<i>Como se</i> plus the imperfect subjunctive marks the proposition as counterfactual — the speaker states it precisely in order to deny it. The author's whole position is carried by a single mood choice, with no explicit refutation anywhere in the sentence, which is why this sits at C2 rather than B2."},
+
+  {lvl:"C1", passage:"r5", head:"Perguntas 14–17", stem:"A que atribui o narrador a perda de familiaridade com a cidade?", opts:["À chegada de novos habitantes","A um acontecimento marcante que consegue datar","A um processo gradual, sem um momento identificável","À sua própria mudança de casa"], ans:2,
+   exp:"<i>Não houve rutura, nenhum episódio que se possa datar; houve antes uma erosão…</i> The whole force of the paragraph lies in the absence of a single event."},
+  {lvl:"C1", passage:"r5", stem:"Ao dizer que “essa verdade console pouco”, o narrador:", opts:["Não compreende o argumento","Considera o argumento ofensivo","Rejeita o argumento por ser falso","Aceita o argumento mas não encontra nele consolo"], ans:3,
+   exp:"He explicitly grants the point — <i>e é verdade</i> — and only then withholds emotional assent. Separating intellectual agreement from emotional acceptance is a C1-level reading move."},
+  {lvl:"C1", passage:"r5", stem:"A crítica final do narrador dirige-se sobretudo:", opts:["Ao modo como quem lamenta a mudança é desvalorizado","Aos arquitetos responsáveis pelas novas construções","À falta de memória dos habitantes mais novos","À velocidade das obras na cidade"], ans:0,
+   exp:"<i>Quem hoje lamenta o que se perdeu é imediatamente arrumado na gaveta dos saudosistas, como se a memória fosse um defeito de carácter.</i> The target is the dismissal, not the change. Note the European spelling <i>carácter</i> (Brazilian: <i>caráter</i>)."},
+
+  {lvl:"C2", passage:"r5", stem:"A imagem “arrumado na gaveta dos saudosistas” sugere que esse julgamento é:", opts:["Cuidadoso e fundamentado","Automático e feito sem exame","Partilhado por muito poucas pessoas","Formulado com alguma simpatia"], ans:1,
+   exp:"<b>Arrumar numa gaveta</b> is to file something away and stop thinking about it; the adverb <i>imediatamente</i> in the same sentence confirms that no examination takes place. The critique is not that the label is unkind but that it is applied reflexively, as a substitute for argument. Reading a whole attitude out of one filing-cabinet metaphor is C2 work."}
+]},
+
+/* ============ 4. LISTENING ============ */
+{ id:"list", name:"4. Compreensão do oral · Listening", minutes:11,
+  directions:"Ouça cada gravação e responda. Pode ouvir cada uma <b>duas vezes</b>. · <b>Listen and answer. Each recording can be played twice.</b>",
+  questions:[
+  {lvl:"A1", clip:"l1", head:"Gravação 1 · Perguntas 1–2", stem:"Para onde vai o comboio?", opts:["Para Coimbra","Para Lisboa","Para o Porto","Para Faro"], ans:2,
+   exp:"<i>O comboio com destino ao Porto…</i>  <b>Destino a</b> is the standard station formula for “bound for”."},
+  {lvl:"A1", clip:"l1", stem:"De que linha parte o comboio?", opts:["Linha 14","Linha 16","Linha 3","Linha 4"], ans:3,
+   exp:"<i>Vai partir da linha número quatro. Repito: linha número quatro.</i> The 16 is a distractor pulled from the departure time, <i>dezasseis horas e trinta</i> — note the European <i>dezasseis</i> (Brazilian: <i>dezesseis</i>)."},
+
+  {lvl:"A2", clip:"l2", head:"Gravação 2 · Perguntas 3–4", stem:"A que horas é a consulta?", opts:["Às 10h15","Às 10h45","Às 18h00","Às 6h15"], ans:0,
+   exp:"<i>Às dez e um quarto</i> = 10:15. <i>Um quarto</i> is a quarter past; a quarter to ten in Portugal is <i>um quarto para as dez</i> (or simply <i>nove e quarenta e cinco</i>) — the Spanish-style <i>dez menos um quarto</i> is not idiomatic here."},
+  {lvl:"A2", clip:"l2", stem:"Até quando deve telefonar se não puder ir?", opts:["Até ao fim da semana","Até às seis da tarde de hoje","Até amanhã de manhã","Até às dez de amanhã"], ans:1,
+   exp:"<i>Telefone até às seis da tarde de hoje</i> — today at 18:00. Both times in the clip are stated in words rather than digits, which is what makes this A2 rather than A1."},
+
+  {lvl:"B1", clip:"l3", head:"Gravação 3 · Perguntas 5–6", stem:"O que é que a pessoa quer fazer?", opts:["Cancelar o encontro por completo","Ir jantar fora como estava combinado","Ficar em casa e encomendar comida","Ir ao restaurante na semana seguinte com outra pessoa"], ans:2,
+   exp:"<i>Que tal ficarmos aqui e encomendarmos qualquer coisa?</i> She is not cancelling the meeting, only moving it indoors — a distinction the distractors deliberately blur."},
+  {lvl:"B1", clip:"l3", stem:"Qual é a atitude dela em relação à outra pessoa?", opts:["É totalmente indiferente ao que a outra pessoa quiser","Está zangada","Impõe a sua vontade","Deixa a decisão em aberto, mas mostra claramente a sua preferência"], ans:3,
+   exp:"<i>Se preferires mesmo sair, eu vou, não faço drama, mas era capaz de te agradecer imenso se dissesses que sim.</i> She hands over the decision and then leans on it — reading that double move is the B1 skill here. <i>Estou estoirada</i> (I'm shattered) and <i>não faço drama</i> are everyday European colloquialisms."},
+
+  {lvl:"B2", clip:"l4", head:"Gravação 4 · Perguntas 7–9", stem:"Qual é a posição do comentador?", opts:["A medida é útil mas limitada e não merece o nome de reforma","A medida é totalmente desnecessária","A medida prejudica quem tem menos rendimentos","A medida é uma reforma profunda e bem-vinda"], ans:0,
+   exp:"<i>É um ajustamento. Necessário, admito, mas um ajustamento.</i> He concedes the measure is needed and denies only the label. The two extreme options — unreserved praise, and total dismissal — each take half of that sentence and drop the other half."},
+  {lvl:"B2", clip:"l4", stem:"Na última frase, porque é que o comentador considera errado chamar “reforma” a esta medida?", opts:["Porque a palavra vai deixar de existir","Porque se gasta agora um termo que devia guardar-se para uma mudança bem maior","Porque o debate deve ser adiado dois anos","Porque não existem palavras para descrever a medida"], ans:1,
+   exp:"He says calling this a reform is <i>gastar uma palavra de que vamos precisar daqui a dois anos</i> — <b>gastar</b> here means to use up or spend. Applying the word to a small adjustment devalues it before the real reform arrives. Decoding a metaphor at speech speed, with no text on screen, is squarely B2 listening."},
+
+  {lvl:"C2", clip:"l4", stem:"Ao dizer “Necessário, admito, mas um ajustamento”, o comentador está a:", opts:["Citar as palavras de outra pessoa","Contradizer-se a meio do raciocínio","Conceder um ponto ao adversário para depois o limitar","Elogiar a medida sem qualquer reserva"], ans:2,
+   exp:"This is a <i>concessão retórica</i> — granting your opponent a point in order to contain it. The word <i>admito</i> makes the concession explicit and <i>mas</i> immediately closes it down. Hearing that a speaker is agreeing tactically rather than sincerely, in real time and without a transcript, is C2 listening: the literal content and the rhetorical function point in opposite directions."}
+]},
+
+/* ============ 5. WRITING ============ */
+{ id:"write", name:"5. Produção escrita · Writing", minutes:20, write:true,
+  directions:"Responda às duas tarefas. Escreva diretamente em português. · <b>Complete both tasks. Write directly in Portuguese.</b>",
+  questions:[
+  {type:"write", lvl:"A2/B1", minw:60, maxw:80,
+   stem:"<b>Tarefa 1 · Task 1</b> — <span class='pt'>60 a 80 palavras</span><br><br>Tinha combinado ir ao cinema no sábado com um amigo português, mas já não pode ir. Escreva-lhe uma mensagem em que: <b>(a)</b> explica porque não pode ir, <b>(b)</b> pede desculpa e <b>(c)</b> propõe outro dia e outra atividade.<br><br><span class='pt'>You had arranged to go to the cinema on Saturday with a Portuguese friend, but you can no longer go. Write a message that explains why, apologises, and proposes another day and another activity.</span>"},
+  {type:"write", lvl:"B2/C1", minw:150, maxw:200,
+   stem:"<b>Tarefa 2 · Task 2</b> — <span class='pt'>150 a 200 palavras</span><br><br>“Muitas pessoas mudam-se para Portugal por causa do clima e do custo de vida. Mas quase todas dizem que o que mais as surpreendeu foi outra coisa.”<br><br>Na sua opinião, o que é que mais surpreende quem chega a Portugal? Apresente a sua posição e justifique-a com pelo menos dois argumentos.<br><br><span class='pt'>In your opinion, what surprises newcomers to Portugal most? State your position and support it with at least two arguments.</span>"}
+]}
+];
+
+/* =====================================================================
+   ENGINE
+   ===================================================================== */
+const LEVELS = ["A1","A2","B1","B2","C1","C2"];
+const LEVEL_DESC = {
+ "pre-A1":"Ainda a construir as bases. Consegue reconhecer palavras isoladas, mas ainda não sustenta frases completas com segurança.|Still building foundations. Recognises isolated words but does not yet hold a full sentence together reliably.",
+ "A1":"Utilizador elementar. Compreende e usa expressões quotidianas simples, apresenta-se, faz perguntas básicas sobre pormenores pessoais.|Beginner. Understands and uses simple everyday expressions, can introduce themselves and ask basic personal questions.",
+ "A2":"Utilizador elementar avançado. Comunica em tarefas simples e rotineiras, descreve o passado e o meio envolvente em frases curtas. <b>É o nível do exame CIPLE, exigido para a cidadania portuguesa.</b>|Elementary. Handles simple routine exchanges and describes the past and immediate surroundings in short sentences. This is the CIPLE level, required for Portuguese citizenship.",
+ "B1":"Utilizador independente. Desenrasca-se na maior parte das situações de viagem e de trabalho, narra experiências, justifica opiniões de forma simples. <b>Corresponde ao exame DEPLE.</b>|Independent user. Copes with most travel and work situations, narrates experiences and gives simple reasons for opinions. Corresponds to the DEPLE exam.",
+ "B2":"Utilizador independente avançado. Interage com fluência e espontaneidade, argumenta, compreende textos complexos sobre temas concretos e abstratos. <b>Corresponde ao exame DIPLE, o nível pedido para muitos vistos de trabalho.</b>|Upper intermediate. Interacts fluently and spontaneously, argues a case, follows complex text on concrete and abstract topics. Corresponds to the DIPLE exam, the level asked for by many work visas.",
+ "C1":"Utilizador proficiente. Exprime-se de forma fluente e estruturada sobre assuntos complexos, controla o registo e capta significados implícitos.|Advanced. Expresses ideas fluently and in a structured way on complex subjects, controls register and picks up implied meaning.",
+ "C2":"Utilizador proficiente de topo. Compreende praticamente tudo o que lê e ouve, reconstrói argumentos, exprime-se com precisão e subtileza.|Mastery. Understands virtually everything read or heard, reconstructs arguments and expresses fine shades of meaning."
+};
+
+let si = 0, qi = 0, timerId = null, remaining = 0;
+const answers = {}, flags = {}, writings = {}, playCount = {};
+const $ = id => document.getElementById(id);
+const key = () => si + "-" + qi;
+const fmt = s => String(Math.floor(s/60)).padStart(2,"0") + ":" + String(s%60).padStart(2,"0");
+
+function startSection(){
+  const sec = SECTIONS[si];
+  qi = 0; remaining = sec.minutes * 60;
+  $("barSec").textContent = sec.name;
+  clearInterval(timerId); timerId = setInterval(tick, 1000);
+  updateTimer(); render(); window.scrollTo(0,0);
+}
+function tick(){ remaining--; updateTimer(); if(remaining <= 0){ clearInterval(timerId); endSection(true); } }
+function updateTimer(){ const t = $("timer"); t.textContent = fmt(Math.max(0,remaining)); t.classList.toggle("warn", remaining <= 60); }
+
+function endSection(auto){
+  clearInterval(timerId);
+  stopAll();
+  if(!auto){
+    const un = SECTIONS[si].questions.filter((q,i)=> !isAnswered(si,i)).length;
+    let m = "Terminar esta secção? Não poderá voltar atrás.\nEnd this section? You cannot return to it.";
+    if(un > 0) m = un + " pergunta(s) sem resposta.\n" + m;
+    if(!confirm(m)){ timerId = setInterval(tick,1000); return; }
+  }
+  si++;
+  if(si >= SECTIONS.length) return showReview();
+  const s = SECTIONS[si];
+  alert("Secção terminada.\n\nSeguinte: " + s.name + "\n" + s.questions.length + (s.write ? " tarefas" : " perguntas") + " · " + s.minutes + " min\n\nO tempo começa quando clicar OK.");
+  startSection();
+}
+function isAnswered(s,i){
+  const q = SECTIONS[s].questions[i];
+  if(q && q.type === "write"){ const t = writings[s+"-"+i]; return !!(t && t.trim()); }
+  return answers[s+"-"+i] !== undefined && answers[s+"-"+i] !== null;
+}
+
+function render(){
+  const sec = SECTIONS[si], q = sec.questions[qi];
+  $("barCount").textContent = (sec.write ? "Tarefa " : "Pergunta ") + (qi+1) + " / " + sec.questions.length;
+  let h = "<div class='qhead'><span class='qnum'>" + (sec.write ? "Tarefa " : "Pergunta ") + (qi+1) + " de " + sec.questions.length +
+          " <span class='lvlchip'>" + q.lvl + "</span></span>" +
+          "<label class='mark'><input type='checkbox' id='flagbox' " + (flags[key()]?"checked":"") + "> Rever depois</label></div>";
+  if(sec.directions) h += "<div class='directions'>" + sec.directions + "</div>";
+  if(q.head) h += "<div class='directions'><b>" + q.head + "</b></div>";
+
+  if(q.clip){
+    const c = CLIPS[q.clip], pc = playCount[q.clip] || 0;
+    h += "<div class='player'><div class='clip'>" + c.label + "</div>";
+    if(voiceKind === "none"){
+      h += "<div style='font-size:.9rem;opacity:.9'>Não foi encontrada nenhuma voz portuguesa neste computador.<br>No Portuguese voice available on this computer.</div>";
+    } else {
+      h += "<button class='btn' id='btnPlay' " + (pc >= 2 ? "disabled" : "") + ">▶ " + (pc === 0 ? "Ouvir" : "Ouvir outra vez") + "</button>";
+      h += "<button class='btn sec2' id='btnStop'>■ Parar</button>";
+      h += "<div class='plays'>Audições usadas: " + pc + " / 2</div>";
+      if(voiceKind === "pt-BR") h += "<div class='plays'>⚠ voz brasileira · Brazilian voice</div>";
+    }
+    h += "<div style='margin-top:12px'><button class='btn sec2' id='btnScript' style='font-size:.78rem;padding:6px 12px'>Mostrar transcrição (o professor lê) · Show transcript</button></div>";
+    h += "<div id='scriptHold' style='display:none;margin-top:12px;text-align:left;background:rgba(255,255,255,.12);padding:12px 16px;border-radius:8px;font-size:.92rem'>" + c.text + "</div>";
+    h += "</div>";
+  }
+  if(q.passage) h += "<div class='passage'>" + TEXTS[q.passage] + "</div>";
+
+  h += "<div class='stem'>" + q.stem + "</div>";
+
+  if(q.type === "write"){
+    const t = writings[key()] || "";
+    h += "<textarea id='wbox' style='min-height:" + (q.maxw > 100 ? 340 : 200) + "px' placeholder='Escreva aqui…'>" + t + "</textarea><div class='wc' id='wc'></div>";
+  } else {
+    const cur = answers[key()], L = ["A","B","C","D"];
+    h += "<ul class='opts'>";
+    q.opts.forEach((o,i)=>{
+      h += "<li><label><input type='radio' name='opt' data-o='"+i+"' " + (cur===i?"checked":"") + "><span class='ltr'>"+L[i]+"</span><span>"+o+"</span></label></li>";
+    });
+    h += "</ul>";
+  }
+  $("qcard").innerHTML = h;
+  bind(); drawDots();
+}
+
+function bind(){
+  const sec = SECTIONS[si], q = sec.questions[qi];
+  $("flagbox").onchange = e => { flags[key()] = e.target.checked; drawDots(); };
+
+  if(q.clip){
+    const c = CLIPS[q.clip];
+    const bp = $("btnPlay");
+    if(bp) bp.onclick = () => {
+      const pc = playCount[q.clip] || 0;
+      if(pc >= 2) return;
+      playCount[q.clip] = pc + 1;
+      stopAll();
+      const a = new Audio(c.file);
+      curAudio = a;
+      a.onerror = () => { curAudio = null; speak(c.text, c.rate); };
+      a.play().catch(() => { curAudio = null; speak(c.text, c.rate); });
+      render();
+    };
+    const bs = $("btnStop");
+    if(bs) bs.onclick = () => stopAll();
+    $("btnScript").onclick = () => { const s = $("scriptHold"); s.style.display = s.style.display === "none" ? "block" : "none"; };
+  }
+
+  if(q.type === "write"){
+    const ta = $("wbox");
+    const upd = () => {
+      writings[key()] = ta.value;
+      const w = ta.value.trim() ? ta.value.trim().split(/\s+/).length : 0;
+      const ok = w >= q.minw && w <= q.maxw;
+      $("wc").innerHTML = "<span style='color:" + (ok ? "var(--ok)" : "var(--muted)") + "'>" + w + " palavras</span> · alvo " + q.minw + "–" + q.maxw;
+      drawDots();
+    };
+    ta.oninput = upd; upd(); ta.focus();
+  } else {
+    document.querySelectorAll("#qcard ul.opts input").forEach(inp => {
+      inp.onchange = () => { answers[key()] = +inp.dataset.o; drawDots(); };
+    });
+  }
+}
+
+function drawDots(){
+  const sec = SECTIONS[si];
+  let h = "";
+  sec.questions.forEach((q,i)=>{
+    h += "<button class='dot " + (isAnswered(si,i)?"done":"") + " " + (i===qi?"cur":"") + " " + (flags[si+"-"+i]?"flag":"") + "' data-i='"+i+"'>"+(i+1)+"</button>";
+  });
+  $("dots").innerHTML = h;
+  document.querySelectorAll(".dot").forEach(d => d.onclick = () => { qi = +d.dataset.i; render(); window.scrollTo(0,0); });
+  $("btnPrev").disabled = (qi === 0);
+  $("btnNext").textContent = (qi === sec.questions.length - 1) ? "Terminar secção" : "Seguinte";
+}
+
+/* ---------------- scoring ---------------- */
+function computeResults(){
+  const byLevel = {}, bySkill = {};
+  LEVELS.forEach(l => byLevel[l] = {right:0, total:0});
+  SECTIONS.forEach((sec,s)=>{
+    if(sec.write) return;
+    bySkill[sec.id] = {right:0, total:0, name:sec.name};
+    sec.questions.forEach((q,i)=>{
+      byLevel[q.lvl].total++; bySkill[sec.id].total++;
+      if(answers[s+"-"+i] === q.ans){ byLevel[q.lvl].right++; bySkill[sec.id].right++; }
+    });
+  });
+  const pct = l => byLevel[l].total ? byLevel[l].right / byLevel[l].total : 0;
+
+  // highest level with >=60% where every level below is >=70%
+  let placed = "pre-A1";
+  for(let k = 0; k < LEVELS.length; k++){
+    const L = LEVELS[k];
+    if(pct(L) < 0.60) break;
+    let belowOk = true;
+    for(let j = 0; j < k; j++) if(pct(LEVELS[j]) < 0.70) belowOk = false;
+    if(!belowOk) break;
+    placed = L;
+  }
+  // emerging = next level up if it scored 40-59%
+  let emerging = null;
+  const pi = LEVELS.indexOf(placed);
+  if(pi > -1 && pi < LEVELS.length - 1){
+    const nx = LEVELS[pi+1];
+    if(pct(nx) >= 0.40) emerging = nx;
+  }
+  const totalRight = Object.values(byLevel).reduce((a,b)=>a+b.right,0);
+  const totalQ = Object.values(byLevel).reduce((a,b)=>a+b.total,0);
+  return {byLevel, bySkill, pct, placed, emerging, totalRight, totalQ};
+}
+
+function showReview(){
+  clearInterval(timerId);
+  stopAll();
+  $("bar").style.display = "none"; $("nav").style.display = "none"; $("stage").style.display = "none";
+  $("review").style.display = "block";
+  const R = computeResults();
+  const dparts = (LEVEL_DESC[R.placed] || "|").split("|");
+
+  let h = "";
+  h += "<div class='card'><span class='tag'>Resultado · Result</span><h1>Teste de Nível de Português</h1>";
+  h += "<div class='levelhero'><div style='font-size:.78rem;letter-spacing:.1em;text-transform:uppercase;opacity:.8'>Nível estimado · Estimated CEFR level</div>";
+  h += "<div class='lvl'>" + R.placed + "</div>";
+  if(R.emerging) h += "<div style='margin-top:6px;font-size:.95rem;opacity:.92'>com " + R.emerging + " em emergência · emerging into " + R.emerging + "</div>";
+  h += "<div class='desc'>" + dparts[0] + "</div>";
+  h += "<div class='desc' style='font-size:.88rem;opacity:.75;margin-top:8px'>" + (dparts[1]||"") + "</div>";
+  h += "<div style='margin-top:14px;font-size:.9rem;opacity:.85'>" + R.totalRight + " / " + R.totalQ + " respostas corretas</div></div>";
+
+  h += "<h3>Desempenho por nível · Accuracy by CEFR level</h3><div class='bars'>";
+  LEVELS.forEach(l=>{
+    const p = R.pct(l), w = Math.round(p*100);
+    const cls = p >= 0.70 ? "strong" : (p >= 0.40 ? "" : "weak");
+    h += "<div class='barrow'><span class='bl'>"+l+"</span><span class='track'><span class='fill "+cls+"' style='width:"+w+"%'></span></span><span class='pv'>"+R.byLevel[l].right+"/"+R.byLevel[l].total+" · "+w+"%</span></div>";
+  });
+  h += "</div><div class='note'>Read this as a staircase, not a bar chart. A level is <b>secure</b> at 70% or more (green), <b>partial</b> between 40 and 69%, and <b>not yet acquired</b> below 40%. The placement is the last secure step before the first gap — which is why a strong C1 bar sitting above a weak B1 bar does not raise the level. It usually means guessing, or a learner who has absorbed vocabulary from reading without consolidating the grammar underneath.</div>";
+
+  h += "<h3>Perfil por competência · Profile by skill</h3><div class='skillgrid'>";
+  Object.keys(R.bySkill).forEach(k=>{
+    const s = R.bySkill[k], p = Math.round(s.right/s.total*100);
+    h += "<div class='skcard'><div class='lbl'>" + s.name.replace(/^\d\.\s*/,"").split(" · ")[0] + "</div><div class='big'>"+p+"%</div><div class='sub'>"+s.right+" / "+s.total+"</div></div>";
+  });
+  h += "</div><div class='note'>A gap of more than 20 points between two skills is worth acting on directly. Reading far ahead of listening is the classic self-taught profile: plenty of input from text, little from speech. Grammar far behind vocabulary means the learner has been collecting words rather than building sentences.</div></div>";
+
+  /* writing */
+  h += "<div class='card'><h2>5. Produção escrita · Writing</h2><p class='directions'>Não é corrigida automaticamente. Avalie com a grelha em baixo. · <b>Not auto-scored. Mark with the grid below.</b></p>";
+  SECTIONS.forEach((sec,s)=>{
+    if(!sec.write) return;
+    sec.questions.forEach((q,i)=>{
+      const t = writings[s+"-"+i] || "";
+      const w = t.trim() ? t.trim().split(/\s+/).length : 0;
+      h += "<h3 style='margin-top:18px'>Tarefa " + (i+1) + " <span class='lvlchip'>"+q.lvl+"</span> <span style='font-weight:400;font-size:.85rem;color:var(--muted)'>" + w + " palavras (alvo " + q.minw + "–" + q.maxw + ")</span></h3>";
+      h += "<details class='pass'><summary>Ver o enunciado</summary><div class='passage' style='margin-top:8px'>" + q.stem + "</div></details>";
+      h += "<div class='passage' style='white-space:pre-wrap'>" + (t.trim() ? esc(t) : "<i>Sem resposta · No response</i>") + "</div>";
+    });
+  });
+  h += "<h3>Grelha de avaliação · Marking grid</h3><table class='struct'>"
+    + "<tr><th>Critério</th><th>A2</th><th>B1</th><th>B2</th><th>C1</th></tr>"
+    + "<tr><td><b>Cumprimento da tarefa</b><br><span class='pt'>Task achievement</span></td><td>Cobre os pontos de forma muito básica; pode omitir um.</td><td>Cobre todos os pontos, com algum desenvolvimento.</td><td>Desenvolve cada ponto com argumentos claros e relevantes.</td><td>Desenvolvimento denso e bem hierarquizado; antecipa objeções.</td></tr>"
+    + "<tr><td><b>Amplitude</b><br><span class='pt'>Range</span></td><td>Vocabulário e estruturas muito frequentes; frases curtas.</td><td>Repertório suficiente para o quotidiano; alguma subordinação.</td><td>Boa variedade lexical; conjuntivo, orações complexas, conectores.</td><td>Precisão lexical, registo controlado, expressões idiomáticas usadas com naturalidade.</td></tr>"
+    + "<tr><td><b>Correção</b><br><span class='pt'>Accuracy</span></td><td>Erros frequentes mesmo em estruturas simples, mas percebe-se.</td><td>Controlo razoável do presente e dos passados; erros no conjuntivo.</td><td>Erros pontuais que não impedem a compreensão; bom uso do conjuntivo.</td><td>Erros raros e difíceis de notar; colocação pronominal correta.</td></tr>"
+    + "<tr><td><b>Coerência</b><br><span class='pt'>Coherence</span></td><td>Frases ligadas por <i>e</i>, <i>mas</i>, <i>depois</i>.</td><td>Texto linear com conectores simples.</td><td>Organização clara em parágrafos; conectores variados.</td><td>Fluxo natural, progressão temática, sem esforço aparente.</td></tr></table>";
+  h += "<div class='note'><b>Três coisas a procurar no português europeu especificamente:</b> colocação dos pronomes (<i>chamo-me</i> e não <i>me chamo</i>; próclise depois de <i>não</i>, <i>que</i>, <i>quem</i>, <i>já</i>); <i>estar a + infinitivo</i> em vez do gerúndio; e o uso do <i>tu</i> ou do <i>você</i> mantido de forma coerente do princípio ao fim do texto. Uma troca a meio é muito comum e vale a pena assinalar.</div></div>";
+
+  /* speaking */
+  h += "<div class='card'><h2>Produção oral · Speaking interview</h2><p class='directions'>Para o professor conduzir ao vivo, cerca de 12 minutos. Suba de fase enquanto o aluno se aguentar; pare uma fase depois de ele deixar de conseguir. · <b>Teacher-led, about 12 minutes. Climb while the student copes; stop one stage after they stop coping.</b></p>";
+  h += "<ol class='tasks'>"
+    + "<li><b>Fase 1 — Aquecimento <span class='lvlchip'>A1–A2</span></b> · 2 min<br>Fale-me um pouco de si. Onde vive? O que faz? · Como é o seu dia normal? · Porque decidiu aprender português?<br><span class='pt'>Looking for: present tense, basic personal vocabulary, whether they can hold a turn at all.</span></li>"
+    + "<li><b>Fase 2 — Narrar e descrever <span class='lvlchip'>B1</span></b> · 3 min<br>Conte-me uma viagem de que gostou muito. O que aconteceu? · Descreva a sua cidade a alguém que nunca lá foi. · O que fez no fim de semana passado?<br><span class='pt'>Looking for: pretérito perfeito vs imperfeito, connectors beyond “e / depois”, whether they can sustain 30 seconds unprompted.</span></li>"
+    + "<li><b>Fase 3 — Opinião e argumentação <span class='lvlchip'>B2</span></b> · 4 min<br>Acha que aprender a língua do país onde se vive é uma obrigação ou uma escolha? Porquê? · Há quem diga que o turismo salvou o centro de Lisboa e há quem diga que o destruiu. O que acha? · <i>Follow up with one genuine objection to whatever they say.</i><br><span class='pt'>Looking for: subjunctive after opinion verbs, concessives (embora, apesar de), and — most telling — whether they can handle being disagreed with in real time.</span></li>"
+    + "<li><b>Fase 4 — Hipótese e nuance <span class='lvlchip'>C1–C2</span></b> · 3 min<br>Se pudesse mudar uma coisa na forma como o português é ensinado, o que mudaria? · Como explicaria a diferença entre <i>saudade</i> e <i>nostalgia</i> a alguém que não fala português? · Que conselho daria a si próprio no primeiro dia em que começou a aprender?<br><span class='pt'>Looking for: conditional and pluperfect subjunctive, abstraction, self-correction, register shifts, idiom used rather than merely recognised.</span></li></ol>";
+  h += "<h3>Grelha oral · Speaking grid</h3><table class='struct'>"
+    + "<tr><th>Critério</th><th>O que observar</th></tr>"
+    + "<tr><td><b>Fluência</b></td><td>Pausas: hesita a procurar palavras ou a organizar ideias? A segunda é normal em qualquer língua; a primeira é que marca o nível.</td></tr>"
+    + "<tr><td><b>Amplitude</b></td><td>Consegue reformular quando não sabe a palavra, ou pára? A capacidade de contornar é mais indicativa do que o vocabulário em si.</td></tr>"
+    + "<tr><td><b>Correção</b></td><td>Concordância, tempos verbais, colocação pronominal. Distinga lapso (autocorrige) de erro sistemático (repete-se).</td></tr>"
+    + "<tr><td><b>Pronúncia</b></td><td>Vogais átonas reduzidas (a marca do português europeu), nasais, <i>lh</i> e <i>nh</i>, o <i>s</i> final chiado. Sotaque não é erro; inteligibilidade é o critério.</td></tr>"
+    + "<tr><td><b>Interação</b></td><td>Responde ou conversa? Faz perguntas de volta? Reage a discordância sem desmoronar?</td></tr></table></div>";
+
+  /* item review */
+  SECTIONS.forEach((sec,s)=>{
+    if(sec.write) return;
+    let right = 0; sec.questions.forEach((q,i)=>{ if(answers[s+"-"+i]===q.ans) right++; });
+    h += "<div class='card'><h2>" + sec.name + "</h2><p class='directions'>" + right + " / " + sec.questions.length + " corretas</p>";
+    sec.questions.forEach((q,i)=>{
+      const a = answers[s+"-"+i];
+      const st = (a === undefined || a === null) ? "blank2" : (a === q.ans ? "right" : "wrong");
+      const vt = st === "right" ? "Correta" : (st === "wrong" ? "Incorreta" : "Sem resposta");
+      const L = ["A","B","C","D"];
+      h += "<div class='rev "+st+"'><div class='rq'>Pergunta " + (i+1) + " <span class='lvlchip'>"+q.lvl+"</span></div>";
+      if(q.passage) h += "<details class='pass'><summary>Ver o texto</summary><div class='passage' style='margin-top:8px'>"+TEXTS[q.passage]+"</div></details>";
+      if(q.clip) h += "<details class='pass'><summary>Ver a transcrição</summary><div class='scriptbox'>"+CLIPS[q.clip].text+"</div></details>";
+      h += "<div class='stem'>" + q.stem + "</div>";
+      h += "<div class='verdict "+st+"'>" + vt + "</div>";
+      h += "<div style='font-size:.9rem;margin-top:5px'><b>Resposta dada:</b> " + (a===undefined||a===null ? "<i>—</i>" : L[a]+". "+q.opts[a]) + "<br><b>Resposta correta:</b> " + L[q.ans]+". "+q.opts[q.ans] + "</div>";
+      h += "<div class='exp'>" + q.exp + "</div></div>";
+    });
+    h += "</div>";
+  });
+
+  /* appendix */
+  h += "<div class='card'><h2>Anexo · Guiões das gravações</h2><p class='directions'>Para gravar em voz própria: grave estes quatro guiões em MP3, chame-lhes <code>pt-l1.mp3</code> … <code>pt-l4.mp3</code>, ponha-os numa pasta <code>audio/</code> ao lado deste ficheiro e o teste usa-os automaticamente em vez da voz do computador.</p>";
+  Object.keys(CLIPS).forEach((k,n)=>{
+    h += "<h3 style='margin-top:16px'>Gravação " + (n+1) + " — " + CLIPS[k].label + "</h3><div class='scriptbox'>" + CLIPS[k].text + "</div>";
+  });
+  h += "</div>";
+
+  h += "<div class='card'><h3>O que fazer a seguir</h3><ul>"
+    + "<li><b>O nível é o ponto de partida, não o veredicto.</b> Um resultado B1 com C1 forte em leitura pede um plano diferente de um B1 uniforme, mesmo que o número seja o mesmo.</li>"
+    + "<li><b>Refaça as perguntas erradas sem tempo</b> antes de ler as explicações. O que se acerta sem pressão é um problema de ritmo; o que continua errado é um problema de conhecimento.</li>"
+    + "<li><b>Correspondência com os exames CAPLE:</b> A2 → CIPLE (exigido para a cidadania portuguesa) · B1 → DEPLE · B2 → DIPLE.</li>"
+    + "<li>Guarde este relatório. Repetir o mesmo teste dentro de três a seis meses dá uma medida de progresso muito mais fiável do que a sensação de estar a melhorar.</li></ul>"
+    + "<p style='margin-top:18px'><button class='btn' onclick='window.print()'>Imprimir / guardar em PDF</button> &nbsp; <button class='btn sec2' onclick='location.reload()'>Repetir o teste</button></p></div>";
+
+  $("revWrap").innerHTML = h;
+  window.scrollTo(0,0);
+}
+function esc(s){ return s.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;"); }
+
+/* ---------------- controls ---------------- */
+$("btnTestVoice").onclick = () => speak("Bom dia. Este é um teste de som em português europeu. Se ouvir esta frase, está tudo pronto.", 0.92);
+$("btnStart").onclick = () => {
+  $("intro").style.display = "none";
+  $("bar").style.display = "block"; $("stage").style.display = "block"; $("nav").style.display = "block";
+  si = 0; startSection();
+};
+$("btnNext").onclick = () => {
+  const sec = SECTIONS[si];
+  if(qi < sec.questions.length - 1){ qi++; render(); window.scrollTo(0,0); } else endSection(false);
+};
+$("btnPrev").onclick = () => { if(qi > 0){ qi--; render(); window.scrollTo(0,0); } };
+$("btnEnd").onclick = () => endSection(false);
+window.onbeforeunload = e => { if($("stage").style.display === "block"){ e.preventDefault(); e.returnValue = ""; } };
+</script>
+</body>
+</html>
