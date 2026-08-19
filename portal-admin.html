@@ -121,6 +121,30 @@ nav{position:sticky;top:0;z-index:100;display:flex;align-items:center;gap:.75rem
 .resource-title{font-size:.95rem;color:var(--ocean);font-weight:600}
 .resource-desc{font-size:.82rem;color:var(--muted);margin-top:.2rem}
 .resource-meta{font-size:.72rem;color:var(--muted);font-family:monospace;margin-top:.2rem}
+.resource-actions{display:flex;gap:.4rem;flex-shrink:0}
+
+/* Who can see a resource — shown on every row so private material is never
+   private only by accident. */
+.aud-badge{display:inline-block;font-size:.68rem;letter-spacing:.04em;text-transform:uppercase;
+  padding:.18rem .55rem;border-radius:100px;font-weight:600;margin-top:.35rem}
+.aud-all{background:#E7F1F4;color:var(--blue)}
+.aud-some{background:#FBEDE7;color:var(--terra-dark)}
+
+/* Audience picker in the resource modal */
+.aud-choice{display:flex;gap:.5rem;margin-bottom:.6rem;flex-wrap:wrap}
+.aud-opt{flex:1;min-width:150px;border:1.5px solid var(--border);border-radius:10px;padding:.6rem .8rem;
+  cursor:pointer;font-size:.85rem;background:#fff;transition:.15s;user-select:none}
+.aud-opt:hover{border-color:var(--terra)}
+.aud-opt.on{border-color:var(--terra);background:#FDF4F0;font-weight:600}
+.aud-opt small{display:block;font-size:.72rem;color:var(--muted);font-weight:400;margin-top:.15rem}
+.aud-list{border:1px solid var(--border);border-radius:10px;max-height:190px;overflow-y:auto;
+  padding:.35rem;background:var(--sand)}
+.aud-list.hidden{display:none}
+.aud-row{display:flex;align-items:center;gap:.55rem;padding:.4rem .55rem;border-radius:7px;
+  cursor:pointer;font-size:.86rem}
+.aud-row:hover{background:#fff}
+.aud-row input{width:auto;margin:0;flex-shrink:0}
+.aud-note{font-size:.75rem;color:var(--muted);margin-top:.45rem}
 
 /* EMPTY STATE */
 .empty{text-align:center;padding:2.5rem;color:var(--muted);font-size:.9rem;
@@ -414,7 +438,7 @@ h1,h2,h3,.greeting-name,.card-title,.page-title,.dash-card-title,.setup-title,.r
 <!-- ── RESOURCE MODAL ── -->
 <div class="modal-overlay" id="resource-modal">
   <div class="modal">
-    <div class="modal-title">Add resource</div>
+    <div class="modal-title" id="resource-modal-title">Add resource</div>
     <div class="form-group">
       <label>Title</label>
       <input type="text" id="res-title" placeholder="e.g. Portuguese Pronunciation Guide">
@@ -438,11 +462,19 @@ h1,h2,h3,.greeting-name,.card-title,.page-title,.dash-card-title,.setup-title,.r
       </select>
     </div>
     <div class="form-group">
-      <label>Visibility</label>
-      <select id="res-visibility">
-        <option value="all">All students</option>
-        <option value="admin">Admin only</option>
-      </select>
+      <label>Who can see this</label>
+      <div class="aud-choice">
+        <div class="aud-opt on" id="aud-opt-all" onclick="setAudienceMode('all')">
+          Everyone
+          <small>Every student sees it</small>
+        </div>
+        <div class="aud-opt" id="aud-opt-some" onclick="setAudienceMode('some')">
+          Only chosen students
+          <small>Tick the names below</small>
+        </div>
+      </div>
+      <div class="aud-list hidden" id="aud-list"></div>
+      <div class="aud-note" id="aud-note">Shared with all students.</div>
     </div>
     <div class="modal-actions">
       <button class="btn secondary" onclick="closeModal('resource-modal')">Cancel</button>
@@ -498,6 +530,10 @@ async function init() {
   await loadNotes()
   await loadResources()
   await loadTests()
+
+  // Honour a deep link like /portal-admin.html#resources.
+  const wanted = location.hash.slice(1)
+  if (['students','process','notes','resources','tests','vocab'].includes(wanted)) switchTab(wanted)
 }
 
 // ── STATS ──────────────────────────────────────────────────────
@@ -661,8 +697,25 @@ async function deleteNote(id) {
 }
 
 // ── RESOURCES ──────────────────────────────────────────────────
+// Resource audience. student_ids is NULL/empty for "everyone", otherwise the
+// exact profile ids allowed to see it. Enforced in Postgres by the
+// resources_read RLS policy — this UI only sets the value, it is not the guard.
+let allResources = [], editingResourceId = null, audienceMode = 'all', audiencePicked = new Set()
+
+function audienceLabel(r) {
+  const ids = r.student_ids || []
+  if (!ids.length) return { text: 'Everyone', cls: 'aud-all' }
+  const names = ids.map(id => {
+    const s = allStudents.find(x => x.id === id)
+    return s ? (s.full_name || s.email) : 'unknown student'
+  })
+  const shown = names.slice(0, 3).join(', ') + (names.length > 3 ? ` +${names.length - 3} more` : '')
+  return { text: `Only ${shown}`, cls: 'aud-some' }
+}
+
 async function loadResources() {
   const { data } = await sb.from('resources').select('*').order('created_at', { ascending: false })
+  allResources = data || []
   const el = document.getElementById('resources-list')
   if (!data?.length) { el.innerHTML = '<div class="empty">No resources yet.</div>'; return }
   const icons = { guide: '📋', video: '🎬', audio: '🎧', tool: '🔧', document: '📄' }
@@ -672,32 +725,101 @@ async function loadResources() {
       <div class="resource-info">
         <div class="resource-title">${esc(r.title)}</div>
         <div class="resource-desc">${esc(r.description || '')}</div>
-        <div class="resource-meta">${r.type} · ${r.visibility || 'all'} · ${formatDate(r.created_at)}</div>
+        <div class="resource-meta">${r.type} · ${formatDate(r.created_at)}</div>
+        <span class="aud-badge ${audienceLabel(r).cls}">${esc(audienceLabel(r).text)}</span>
       </div>
-      ${r.url ? `<a href="${esc(r.url)}" target="_blank" class="btn-sm">Open →</a>` : ''}
-      <button class="btn-sm danger" onclick="deleteResource('${r.id}')">Delete</button>
+      <div class="resource-actions">
+        ${r.url ? `<a href="${esc(r.url)}" target="_blank" class="btn-sm">Open →</a>` : ''}
+        <button class="btn-sm" onclick="openResourceModal('${r.id}')">Edit</button>
+        <button class="btn-sm danger" onclick="deleteResource('${r.id}')">Delete</button>
+      </div>
     </div>
   `).join('')
 }
 
-function openResourceModal() {
-  document.getElementById('res-title').value = ''
-  document.getElementById('res-desc').value = ''
-  document.getElementById('res-url').value = ''
+function setAudienceMode(mode) {
+  audienceMode = mode
+  document.getElementById('aud-opt-all').classList.toggle('on', mode === 'all')
+  document.getElementById('aud-opt-some').classList.toggle('on', mode === 'some')
+  document.getElementById('aud-list').classList.toggle('hidden', mode !== 'some')
+  updateAudienceNote()
+}
+
+function toggleAudienceStudent(id, checked) {
+  if (checked) audiencePicked.add(id); else audiencePicked.delete(id)
+  updateAudienceNote()
+}
+
+function updateAudienceNote() {
+  const note = document.getElementById('aud-note')
+  if (audienceMode === 'all') { note.textContent = 'Shared with all students.'; note.style.color = ''; return }
+  const n = audiencePicked.size
+  if (!n) {
+    // Saving with nothing ticked would mean "everyone" in the database, which
+    // is the opposite of what the admin just asked for — warn, and block save.
+    note.textContent = 'Pick at least one student, or switch back to Everyone.'
+    note.style.color = '#b02020'
+    return
+  }
+  const names = [...audiencePicked].map(id => {
+    const s = allStudents.find(x => x.id === id)
+    return s ? (s.full_name || s.email) : id
+  })
+  note.textContent = `Visible to ${n} student${n === 1 ? '' : 's'}: ${names.join(', ')}. Hidden from everyone else.`
+  note.style.color = ''
+}
+
+function renderAudienceList() {
+  document.getElementById('aud-list').innerHTML = allStudents
+    .filter(s => s.role !== 'admin')
+    .map(s => `
+      <label class="aud-row">
+        <input type="checkbox" value="${s.id}" ${audiencePicked.has(s.id) ? 'checked' : ''}
+          onchange="toggleAudienceStudent('${s.id}', this.checked)">
+        <span>${esc(s.full_name || s.email)}</span>
+      </label>`).join('')
+}
+
+function openResourceModal(id) {
+  const r = id ? allResources.find(x => x.id === id) : null
+  editingResourceId = r ? r.id : null
+
+  document.getElementById('resource-modal-title').textContent = r ? 'Edit resource' : 'Add resource'
+  document.getElementById('res-title').value = r?.title || ''
+  document.getElementById('res-desc').value = r?.description || ''
+  document.getElementById('res-url').value = r?.url || ''
+  document.getElementById('res-type').value = r?.type || 'guide'
+
+  audiencePicked = new Set(r?.student_ids || [])
+  renderAudienceList()
+  setAudienceMode(audiencePicked.size ? 'some' : 'all')
+
   document.getElementById('resource-modal').classList.add('open')
 }
 
 async function saveResource() {
-  const { error } = await sb.from('resources').insert({
-    title: document.getElementById('res-title').value.trim(),
-    description: document.getElementById('res-desc').value.trim(),
+  const title = document.getElementById('res-title').value.trim()
+  if (!title) { showToast('Give the resource a title first', true); return }
+  if (audienceMode === 'some' && !audiencePicked.size) {
+    showToast('Pick at least one student, or choose Everyone', true); return
+  }
+
+  const payload = {
+    title,
+    description: document.getElementById('res-desc').value.trim() || null,
     url: document.getElementById('res-url').value.trim() || null,
     type: document.getElementById('res-type').value,
-    visibility: document.getElementById('res-visibility').value
-  })
+    student_ids: audienceMode === 'all' ? null : [...audiencePicked],
+  }
+
+  const { error } = editingResourceId
+    ? await sb.from('resources').update(payload).eq('id', editingResourceId)
+    : await sb.from('resources').insert(payload)
+
   if (error) { showToast('Error: ' + error.message, true); return }
   closeModal('resource-modal')
-  showToast('Resource saved')
+  showToast(editingResourceId ? 'Resource updated' : 'Resource saved')
+  editingResourceId = null
   loadResources()
   loadStats()
 }
@@ -1088,6 +1210,8 @@ function switchTab(name) {
     loadPendingDrafts()
   }
   if (name === 'vocab') loadVocabAdminTab()
+  // So other pages can deep-link straight to a tab, e.g. #resources.
+  if (location.hash.slice(1) !== name) history.replaceState(null, '', '#' + name)
 }
 
 // ── VOCABULARY (grammar-detail enrichment) ──────────────────────
