@@ -452,13 +452,23 @@ h1,h2,h3,.greeting-name,.card-title,.page-title,.dash-card-title,.setup-title,.r
       <input type="url" id="res-url" placeholder="https://…">
     </div>
     <div class="form-group">
+      <label>Document text (optional — markdown)</label>
+      <textarea id="res-content" placeholder="Paste the document here to have it open inside the portal instead of on Drive.&#10;&#10;## Headings, **bold**, *italic*, - lists, 1. numbered, &gt; quotes and [links](https://…) all work."
+        style="min-height:180px;font-family:ui-monospace,monospace;font-size:.85rem"></textarea>
+      <div style="font-size:.75rem;color:var(--muted);margin-top:.35rem">
+        Fill this in and the student gets a <strong>Read →</strong> button that opens the text in the portal — no Drive link, nothing public. You can use both: the text opens here, the URL still opens the original file.
+      </div>
+    </div>
+    <div class="form-group">
       <label>Type</label>
       <select id="res-type">
         <option value="guide">Guide / Reference</option>
+        <option value="document">Document</option>
+        <option value="exercise">Exercise / Homework</option>
         <option value="video">Video</option>
         <option value="audio">Audio</option>
+        <option value="link">Link</option>
         <option value="tool">Tool</option>
-        <option value="document">Document</option>
       </select>
     </div>
     <div class="form-group">
@@ -718,7 +728,7 @@ async function loadResources() {
   allResources = data || []
   const el = document.getElementById('resources-list')
   if (!data?.length) { el.innerHTML = '<div class="empty">No resources yet.</div>'; return }
-  const icons = { guide: '📋', video: '🎬', audio: '🎧', tool: '🔧', document: '📄' }
+  const icons = { guide: '📋', video: '🎬', audio: '🎧', tool: '🔧', document: '📄', exercise: '✏️', link: '🔗' }
   el.innerHTML = data.map(r => `
     <div class="resource-item">
       <div class="resource-icon">${icons[r.type] || '📎'}</div>
@@ -788,6 +798,7 @@ function openResourceModal(id) {
   document.getElementById('res-title').value = r?.title || ''
   document.getElementById('res-desc').value = r?.description || ''
   document.getElementById('res-url').value = r?.url || ''
+  document.getElementById('res-content').value = r?.content || ''
   document.getElementById('res-type').value = r?.type || 'guide'
 
   audiencePicked = new Set(r?.student_ids || [])
@@ -804,10 +815,17 @@ async function saveResource() {
     showToast('Pick at least one student, or choose Everyone', true); return
   }
 
+  const content = document.getElementById('res-content').value.trim() || null
+  const url     = document.getElementById('res-url').value.trim() || null
+  if (!content && !url) {
+    showToast('Add a URL or paste the document text — otherwise there is nothing for the student to open', true); return
+  }
+
   const payload = {
     title,
     description: document.getElementById('res-desc').value.trim() || null,
-    url: document.getElementById('res-url').value.trim() || null,
+    url,
+    content,
     type: document.getElementById('res-type').value,
     student_ids: audienceMode === 'all' ? null : [...audiencePicked],
   }

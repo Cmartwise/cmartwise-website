@@ -51,6 +51,35 @@ nav{position:sticky;top:0;z-index:100;display:flex;align-items:center;gap:20px;p
 .resource-link{display:inline-block;font-size:.8rem;color:var(--ink);font-weight:600;text-decoration:none;background:var(--sand);border-radius:100px;padding:.4rem .9rem;transition:.15s}
 .resource-link:hover{background:var(--primary);color:#fff}
 .empty{text-align:center;padding:2rem;color:var(--muted);font-size:.9rem;background:#fff;border-radius:var(--radius);border:1px dashed var(--border)}
+.resource-actions{display:flex;gap:.45rem;flex-wrap:wrap;align-items:center}
+
+/* ── in-portal document reader ── */
+.doc-overlay{position:fixed;inset:0;background:rgba(58,51,44,.55);display:none;align-items:flex-start;justify-content:center;z-index:200;padding:2rem 1rem;overflow-y:auto}
+.doc-overlay.open{display:flex}
+.doc-modal{background:#fff;border-radius:var(--radius);box-shadow:0 20px 60px rgba(58,51,44,.25);max-width:760px;width:100%;margin:auto;position:relative}
+.doc-modal-head{position:sticky;top:0;background:#fff;border-bottom:1px solid var(--border);border-radius:var(--radius) var(--radius) 0 0;padding:1.35rem 1.6rem 1rem;display:flex;gap:1rem;align-items:flex-start;z-index:2}
+.doc-modal-head .h{flex:1;min-width:0}
+.doc-modal-title{font-family:'Quicksand';font-weight:700;font-size:1.1rem;color:var(--ink);line-height:1.3}
+.doc-modal-sub{font-size:.8rem;color:var(--muted);margin-top:.25rem}
+.doc-close{flex-shrink:0;width:32px;height:32px;border-radius:50%;border:1px solid var(--border);background:var(--cream);color:var(--muted);font-size:1rem;cursor:pointer;line-height:1;transition:.15s}
+.doc-close:hover{background:var(--primary);border-color:var(--primary);color:#fff}
+.doc-body{padding:1.5rem 1.6rem 2rem}
+.doc-content{color:#2a2620;line-height:1.8;font-size:.95rem}
+.doc-content h1,.doc-content h2,.doc-content h3{font-family:'Quicksand';color:var(--ink);margin:1.25rem 0 .5rem}
+.doc-content>:first-child{margin-top:0}
+.doc-content h1{font-size:1.25rem}
+.doc-content h2{font-size:1.1rem}
+.doc-content h3{font-size:.95rem;color:var(--muted)}
+.doc-content p{margin-bottom:.85rem}
+.doc-content ul,.doc-content ol{margin:.5rem 0 .85rem 1.25rem}
+.doc-content li{margin-bottom:.35rem}
+.doc-content strong{color:var(--ink)}
+.doc-content em{color:var(--primary);font-style:italic}
+.doc-content code{background:var(--sand);padding:.1rem .35rem;border-radius:4px;font-family:ui-monospace,monospace;font-size:.88rem;color:var(--ink)}
+.doc-content blockquote{border-left:3px solid var(--blue);padding:.5rem 1rem;margin:.75rem 0;background:var(--cream);border-radius:0 8px 8px 0;font-style:italic;color:var(--muted)}
+.doc-content hr{border:none;border-top:1px solid var(--border);margin:1.25rem 0}
+.doc-content a{color:var(--primary);text-decoration:underline}
+@media(max-width:600px){.doc-overlay{padding:0}.doc-modal{border-radius:0;min-height:100vh}.doc-modal-head{border-radius:0}}
 
 .add-resource-btn{padding:.65rem 1.1rem;border:1.5px dashed var(--border);border-radius:100px;background:none;color:var(--muted);font-family:'DM Sans',sans-serif;font-size:.85rem;cursor:pointer;transition:.15s;margin-bottom:1.5rem}
 .add-resource-btn:hover{border-color:var(--primary);color:var(--primary)}
@@ -231,6 +260,20 @@ nav{position:sticky;top:0;z-index:100;display:flex;align-items:center;gap:20px;p
      editing resources now happens only in Admin > Resources, where the
      visibility picker is. -->
 
+<!-- In-portal reader for resources that carry their own text -->
+<div class="doc-overlay" id="doc-overlay" onclick="if(event.target===this)closeResourceView()">
+  <div class="doc-modal" role="dialog" aria-modal="true" aria-labelledby="doc-title">
+    <div class="doc-modal-head">
+      <div class="h">
+        <div class="doc-modal-title" id="doc-title"></div>
+        <div class="doc-modal-sub" id="doc-sub"></div>
+      </div>
+      <button class="doc-close" onclick="closeResourceView()" aria-label="Close">✕</button>
+    </div>
+    <div class="doc-body"><div class="doc-content" id="doc-content"></div></div>
+  </div>
+</div>
+
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 <script>
 const SUPABASE_URL  = 'https://zsgnggtwfxyqzvrnlaqg.supabase.co'
@@ -259,6 +302,7 @@ async function init() {
 
 async function loadResources() {
   const { data: resources } = await sb.from('resources').select('*').order('pinned', {ascending:false}).order('created_at', {ascending:false})
+  allResources = resources || []
   const grid = document.getElementById('resource-grid')
 
   if (!resources?.length) {
@@ -266,7 +310,7 @@ async function loadResources() {
     return
   }
 
-  const icons = { document:'📄', link:'🔗', video:'🎬', exercise:'✏️' }
+  const icons = { document:'📄', link:'🔗', video:'🎬', exercise:'✏️', guide:'📋', audio:'🎧', tool:'🔧' }
   grid.innerHTML = resources.map(r => `
     <div class="resource-card">
       <div class="resource-icon">${icons[r.type] || '📄'}</div>
@@ -274,18 +318,102 @@ async function loadResources() {
       <div class="resource-title">${esc(r.title)}</div>
       <div class="resource-desc">${esc(r.description || '')}</div>
       ${isAdmin ? adminAudienceBadge(r) : ''}
-      ${r.url
-        ? `<a href="${esc(r.url)}" target="_blank" class="resource-link">Open ↗</a>`
-        : r.content
-          ? `<button class="resource-link" style="cursor:pointer;border:none;font-family:'DM Sans',sans-serif" onclick="viewResource('${r.id}')">Read →</button>`
-          : ''}
-      ${isAdmin ? `<button onclick="deleteResource('${r.id}')" style="margin-left:.5rem;font-size:.75rem;color:var(--muted);background:none;border:none;cursor:pointer">✕</button>` : ''}
+      <div class="resource-actions">
+        ${r.content ? `<button class="resource-link" style="cursor:pointer;border:none;font-family:'DM Sans',sans-serif" onclick="viewResource('${r.id}')">Read →</button>` : ''}
+        ${r.url ? `<a href="${esc(r.url)}" target="_blank" rel="noopener" class="resource-link">Open ↗</a>` : ''}
+        ${!r.url && !r.content ? `<span style="font-size:.78rem;color:var(--muted)">Nothing attached yet</span>` : ''}
+        ${isAdmin ? `<button onclick="deleteResource('${r.id}')" title="Delete" style="margin-left:.25rem;font-size:.75rem;color:var(--muted);background:none;border:none;cursor:pointer">✕</button>` : ''}
+      </div>
     </div>
   `).join('')
 }
 
 let allResources = []
-function viewResource(id) { /* Inline expand — simple for now */ }
+
+// ── In-portal reader ──────────────────────────────────────────────
+// Resources can carry their text directly in `content` (markdown) instead of
+// pointing at an external file. Those open here, inside the portal, so private
+// student material never has to live behind a public link.
+function viewResource(id) {
+  const r = allResources.find(x => x.id === id)
+  if (!r) return
+  document.getElementById('doc-title').textContent = r.title || 'Document'
+  document.getElementById('doc-sub').textContent = r.description || ''
+  document.getElementById('doc-sub').style.display = r.description ? 'block' : 'none'
+  const extra = r.url
+    ? `<hr><p><a href="${esc(r.url)}" target="_blank" rel="noopener">Open the original file ↗</a></p>`
+    : ''
+  document.getElementById('doc-content').innerHTML = renderMarkdown(r.content || '') + extra
+  const ov = document.getElementById('doc-overlay')
+  ov.classList.add('open')
+  document.body.style.overflow = 'hidden'
+  ov.scrollTop = 0
+}
+
+function closeResourceView() {
+  document.getElementById('doc-overlay').classList.remove('open')
+  document.body.style.overflow = ''
+}
+
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') closeResourceView()
+})
+
+// Small, dependency-free markdown → HTML. Deliberately supports only what a
+// coaching document needs: headings, lists, bold/italic/code, quotes, links,
+// rules. Everything is escaped before any tag is added, so a document can
+// never inject markup into the page.
+function renderMarkdown(md) {
+  const escHtml = s => String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')
+  const inline = s => escHtml(s)
+    .replace(/\[([^\]]+)\]\((https?:\/\/[^)\s]+)\)/g, '<a href="$2" target="_blank" rel="noopener">$1</a>')
+    .replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>')
+    .replace(/(^|[^*])\*([^*\n]+)\*/g, '$1<em>$2</em>')
+    .replace(/`([^`]+)`/g, '<code>$1</code>')
+
+  const out = []
+  let list = null          // 'ul' | 'ol' | null
+  let para = []            // buffered paragraph lines
+  let quote = []           // buffered blockquote lines
+
+  const flushPara = () => { if (para.length) { out.push('<p>' + para.map(inline).join('<br>') + '</p>'); para = [] } }
+  const flushList = () => { if (list) { out.push('</' + list + '>'); list = null } }
+  const flushQuote = () => { if (quote.length) { out.push('<blockquote>' + quote.map(inline).join('<br>') + '</blockquote>'); quote = [] } }
+  const flushAll = () => { flushPara(); flushList(); flushQuote() }
+
+  String(md).replace(/\r\n?/g, '\n').split('\n').forEach(raw => {
+    const line = raw.trimEnd()
+
+    if (!line.trim()) { flushAll(); return }
+
+    let m
+    if ((m = line.match(/^(#{1,3})\s+(.*)$/))) {
+      flushAll()
+      const lvl = m[1].length
+      out.push(`<h${lvl}>${inline(m[2])}</h${lvl}>`)
+      return
+    }
+    if (/^(-{3,}|\*{3,}|_{3,})$/.test(line.trim())) { flushAll(); out.push('<hr>'); return }
+    if ((m = line.match(/^>\s?(.*)$/))) { flushPara(); flushList(); quote.push(m[1]); return }
+    if ((m = line.match(/^\s*[-*+]\s+(.*)$/))) {
+      flushPara(); flushQuote()
+      if (list !== 'ul') { flushList(); out.push('<ul>'); list = 'ul' }
+      out.push('<li>' + inline(m[1]) + '</li>')
+      return
+    }
+    if ((m = line.match(/^\s*\d+[.)]\s+(.*)$/))) {
+      flushPara(); flushQuote()
+      if (list !== 'ol') { flushList(); out.push('<ol>'); list = 'ol' }
+      out.push('<li>' + inline(m[1]) + '</li>')
+      return
+    }
+    flushList(); flushQuote()
+    para.push(line)
+  })
+
+  flushAll()
+  return out.join('\n')
+}
 
 // Admin sees every resource on this page (RLS lets admin through), so without
 // a marker it looks like students can see them all too — which is exactly the

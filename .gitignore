@@ -33,3 +33,7 @@ student-notes/
 # Client contract templates + signed contracts — commercial/personal data,
 # never publish (netlify.toml publishes the repo root).
 contracts/
+
+# Full-length practice test built for one student — not site content, and
+# netlify.toml publishes the repo root, so keep it out of the deploy.
+gre-mock-test-1.html
