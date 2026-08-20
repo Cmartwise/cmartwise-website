@@ -452,11 +452,11 @@ h1,h2,h3,.greeting-name,.card-title,.page-title,.dash-card-title,.setup-title,.r
       <input type="url" id="res-url" placeholder="https://…">
     </div>
     <div class="form-group">
-      <label>Document text (optional — markdown)</label>
-      <textarea id="res-content" placeholder="Paste the document here to have it open inside the portal instead of on Drive.&#10;&#10;## Headings, **bold**, *italic*, - lists, 1. numbered, &gt; quotes and [links](https://…) all work."
+      <label>Document text (optional — markdown or a full HTML page)</label>
+      <textarea id="res-content" placeholder="Paste the document here to have it open inside the portal instead of on Drive.&#10;&#10;Markdown: ## headings, **bold**, *italic*, - lists, 1. numbered, &gt; quotes, [links](https://…).&#10;Or paste a complete HTML page (starting with &lt;!DOCTYPE html&gt;) and it renders exactly as designed."
         style="min-height:180px;font-family:ui-monospace,monospace;font-size:.85rem"></textarea>
       <div style="font-size:.75rem;color:var(--muted);margin-top:.35rem">
-        Fill this in and the student gets a <strong>Read →</strong> button that opens the text in the portal — no Drive link, nothing public. You can use both: the text opens here, the URL still opens the original file.
+        Fill this in and the student opens the document <strong>inside the portal</strong>, behind their login — no Drive link, nothing public. Google Drive shows the code of an .html file rather than the page, so anything styled belongs here. You can use both: the text opens in the portal, the URL still opens the original file.
       </div>
     </div>
     <div class="form-group">

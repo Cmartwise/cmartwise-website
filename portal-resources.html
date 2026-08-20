@@ -319,7 +319,11 @@ async function loadResources() {
       <div class="resource-desc">${esc(r.description || '')}</div>
       ${isAdmin ? adminAudienceBadge(r) : ''}
       <div class="resource-actions">
-        ${r.content ? `<button class="resource-link" style="cursor:pointer;border:none;font-family:'DM Sans',sans-serif" onclick="viewResource('${r.id}')">Read →</button>` : ''}
+        ${r.content && looksLikeHtmlPage(r.content)
+          ? `<a class="resource-link" href="/portal-doc.html?id=${encodeURIComponent(r.id)}">Open →</a>`
+          : r.content
+            ? `<button class="resource-link" style="cursor:pointer;border:none;font-family:'DM Sans',sans-serif" onclick="viewResource('${r.id}')">Read →</button>`
+            : ''}
         ${r.url ? `<a href="${esc(r.url)}" target="_blank" rel="noopener" class="resource-link">Open ↗</a>` : ''}
         ${!r.url && !r.content ? `<span style="font-size:.78rem;color:var(--muted)">Nothing attached yet</span>` : ''}
         ${isAdmin ? `<button onclick="deleteResource('${r.id}')" title="Delete" style="margin-left:.25rem;font-size:.75rem;color:var(--muted);background:none;border:none;cursor:pointer">✕</button>` : ''}
@@ -329,6 +333,13 @@ async function loadResources() {
 }
 
 let allResources = []
+
+// A stored document is either a full HTML page (the styled documents Cédric
+// builds) or markdown. Full pages need their own frame, so they open in
+// portal-doc.html; markdown opens in the quick reader below.
+function looksLikeHtmlPage(s) {
+  return /^\s*(<!doctype\s+html|<html[\s>]|<head[\s>])/i.test(String(s || ''))
+}
 
 // ── In-portal reader ──────────────────────────────────────────────
 // Resources can carry their text directly in `content` (markdown) instead of

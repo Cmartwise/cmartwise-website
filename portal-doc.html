@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Quicksand:wght@500;600;700&family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<meta name="robots" content="noindex,nofollow">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Document — Cmartwise Portal</title>
+<style>
+:root{
+  --ink:#3A332C;--primary:#D9724C;--primary-dark:#C15B37;--blue:#2F8FA6;
+  --cream:#FBF3E7;--sand:#F5E3CB;--border:#F0E4CE;--muted:#5A5147;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{font-family:'DM Sans',sans-serif;background:var(--cream);color:var(--ink);display:flex;flex-direction:column}
+a{color:var(--primary);text-decoration:none}
+a:hover{color:var(--primary-dark)}
+
+.doc-bar{flex:0 0 auto;background:#fff;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:1rem;padding:.7rem 1.1rem;flex-wrap:wrap}
+.doc-back{font-size:.85rem;font-weight:600;white-space:nowrap}
+.doc-heading{flex:1;min-width:140px}
+.doc-name{font-family:'Quicksand';font-weight:700;font-size:.98rem;line-height:1.25;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.doc-note{font-size:.75rem;color:var(--muted);margin-top:.1rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.doc-btn{font-family:'DM Sans',sans-serif;font-size:.78rem;font-weight:600;color:var(--ink);background:var(--sand);border:none;border-radius:100px;padding:.42rem .9rem;cursor:pointer;transition:.15s;white-space:nowrap}
+.doc-btn:hover{background:var(--primary);color:#fff}
+
+.doc-stage{flex:1 1 auto;min-height:0;position:relative;background:#fff}
+#frame{width:100%;height:100%;border:none;display:none;background:#fff}
+#reader{display:none;height:100%;overflow-y:auto;padding:2rem 1.25rem 4rem}
+#reader .inner{max-width:760px;margin:0 auto;line-height:1.8;font-size:.95rem;color:#2a2620}
+#reader h1,#reader h2,#reader h3{font-family:'Quicksand';color:var(--ink);margin:1.25rem 0 .5rem}
+#reader h1{font-size:1.3rem}#reader h2{font-size:1.1rem}#reader h3{font-size:.95rem;color:var(--muted)}
+#reader .inner>:first-child{margin-top:0}
+#reader p{margin-bottom:.85rem}
+#reader ul,#reader ol{margin:.5rem 0 .85rem 1.25rem}
+#reader li{margin-bottom:.35rem}
+#reader strong{color:var(--ink)}
+#reader em{color:var(--primary);font-style:italic}
+#reader code{background:var(--sand);padding:.1rem .35rem;border-radius:4px;font-family:ui-monospace,monospace;font-size:.88rem}
+#reader blockquote{border-left:3px solid var(--blue);padding:.5rem 1rem;margin:.75rem 0;background:var(--cream);border-radius:0 8px 8px 0;font-style:italic;color:var(--muted)}
+#reader hr{border:none;border-top:1px solid var(--border);margin:1.25rem 0}
+
+.state{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.75rem;height:100%;color:var(--muted);font-size:.92rem;text-align:center;padding:2rem}
+.state .big{font-size:2rem}
+</style>
+</head>
+<body>
+
+<div class="doc-bar">
+  <a class="doc-back" href="/portal-resources.html">← Documents</a>
+  <div class="doc-heading">
+    <div class="doc-name" id="doc-name">Loading…</div>
+    <div class="doc-note" id="doc-note"></div>
+  </div>
+  <button class="doc-btn" id="btn-tab" style="display:none" onclick="openInTab()">Open in a new tab ↗</button>
+  <button class="doc-btn" id="btn-orig" style="display:none" onclick="openOriginal()">Original file ↗</button>
+</div>
+
+<div class="doc-stage">
+  <div class="state" id="state"><div class="big">📄</div><div>Loading your document…</div></div>
+  <iframe id="frame" title="Document" sandbox="allow-scripts allow-same-origin allow-downloads allow-popups allow-popups-to-escape-sandbox allow-forms allow-modals" allow="clipboard-write"></iframe>
+  <div id="reader"><div class="inner" id="reader-body"></div></div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+<script>
+const SUPABASE_URL  = 'https://zsgnggtwfxyqzvrnlaqg.supabase.co'
+const SUPABASE_ANON = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InpzZ25nZ3R3Znh5cXp2cm5sYXFnIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODEwOTYzMzIsImV4cCI6MjA5NjY3MjMzMn0.7iclLaCjyejXHmCcWAJvRJTICrCGt7ks5LieRY0Z9aM'
+const sb = supabase.createClient(SUPABASE_URL, SUPABASE_ANON)
+
+let current = null
+
+function showState(icon, msg) {
+  document.getElementById('state').style.display = 'flex'
+  document.getElementById('state').innerHTML = `<div class="big">${icon}</div><div>${msg}</div>`
+}
+
+// A stored document is either a full HTML page (the styled documents Cédric
+// builds) or markdown. Anything starting with a doctype or an <html>/<head>
+// tag is treated as a page and rendered in its own frame; the rest goes
+// through the markdown reader.
+function looksLikeHtmlPage(s) {
+  return /^\s*(<!doctype\s+html|<html[\s>]|<head[\s>])/i.test(String(s || ''))
+}
+
+async function init() {
+  const { data: { session } } = await sb.auth.getSession()
+  if (!session) { window.location.href = '/portal.html'; return }
+
+  const id = new URLSearchParams(window.location.search).get('id')
+  if (!id) { showState('🤔', 'No document was requested. <a href="/portal-resources.html">Back to Documents</a>'); return }
+
+  // RLS decides whether this student may see this row — a wrong or private id
+  // simply comes back empty.
+  const { data: r, error } = await sb.from('resources').select('*').eq('id', id).maybeSingle()
+  if (error || !r) {
+    showState('🔒', 'That document is not available on your account.<br><a href="/portal-resources.html">Back to Documents</a>')
+    return
+  }
+
+  current = r
+  document.title = (r.title || 'Document') + ' — Cmartwise Portal'
+  document.getElementById('doc-name').textContent = r.title || 'Document'
+  document.getElementById('doc-name').title = r.title || ''
+  const note = document.getElementById('doc-note')
+  note.textContent = r.description || ''
+  note.style.display = r.description ? 'block' : 'none'
+  if (r.url) document.getElementById('btn-orig').style.display = 'inline-block'
+
+  if (r.content && looksLikeHtmlPage(r.content)) {
+    const f = document.getElementById('frame')
+    f.srcdoc = r.content
+    f.style.display = 'block'
+    document.getElementById('state').style.display = 'none'
+    document.getElementById('btn-tab').style.display = 'inline-block'
+    return
+  }
+
+  if (r.content) {
+    document.getElementById('reader-body').innerHTML = renderMarkdown(r.content)
+    document.getElementById('reader').style.display = 'block'
+    document.getElementById('state').style.display = 'none'
+    return
+  }
+
+  if (r.url) { window.location.href = r.url; return }
+  showState('📭', 'This entry has no document attached yet.<br><a href="/portal-resources.html">Back to Documents</a>')
+}
+
+// Full-window copy, for printing or for working in it alongside something else.
+function openInTab() {
+  if (!current?.content) return
+  const blob = new Blob([current.content], { type: 'text/html;charset=utf-8' })
+  const url = URL.createObjectURL(blob)
+  window.open(url, '_blank', 'noopener')
+  setTimeout(() => URL.revokeObjectURL(url), 60000)
+}
+
+function openOriginal() {
+  if (current?.url) window.open(current.url, '_blank', 'noopener')
+}
+
+// Same renderer as the Documents page — see portal-resources.html.
+function renderMarkdown(md) {
+  const escHtml = s => String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')
+  const inline = s => escHtml(s)
+    .replace(/\[([^\]]+)\]\((https?:\/\/[^)\s]+)\)/g, '<a href="$2" target="_blank" rel="noopener">$1</a>')
+    .replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>')
+    .replace(/(^|[^*])\*([^*\n]+)\*/g, '$1<em>$2</em>')
+    .replace(/`([^`]+)`/g, '<code>$1</code>')
+
+  const out = []
+  let list = null, para = [], quote = []
+  const flushPara = () => { if (para.length) { out.push('<p>' + para.map(inline).join('<br>') + '</p>'); para = [] } }
+  const flushList = () => { if (list) { out.push('</' + list + '>'); list = null } }
+  const flushQuote = () => { if (quote.length) { out.push('<blockquote>' + quote.map(inline).join('<br>') + '</blockquote>'); quote = [] } }
+  const flushAll = () => { flushPara(); flushList(); flushQuote() }
+
+  String(md).replace(/\r\n?/g, '\n').split('\n').forEach(raw => {
+    const line = raw.trimEnd()
+    if (!line.trim()) { flushAll(); return }
+    let m
+    if ((m = line.match(/^(#{1,3})\s+(.*)$/))) { flushAll(); out.push(`<h${m[1].length}>${inline(m[2])}</h${m[1].length}>`); return }
+    if (/^(-{3,}|\*{3,}|_{3,})$/.test(line.trim())) { flushAll(); out.push('<hr>'); return }
+    if ((m = line.match(/^>\s?(.*)$/))) { flushPara(); flushList(); quote.push(m[1]); return }
+    if ((m = line.match(/^\s*[-*+]\s+(.*)$/))) {
+      flushPara(); flushQuote()
+      if (list !== 'ul') { flushList(); out.push('<ul>'); list = 'ul' }
+      out.push('<li>' + inline(m[1]) + '</li>'); return
+    }
+    if ((m = line.match(/^\s*\d+[.)]\s+(.*)$/))) {
+      flushPara(); flushQuote()
+      if (list !== 'ol') { flushList(); out.push('<ol>'); list = 'ol' }
+      out.push('<li>' + inline(m[1]) + '</li>'); return
+    }
+    flushList(); flushQuote()
+    para.push(line)
+  })
+  flushAll()
+  return out.join('\n')
+}
+
+init()
+</script>
+</body>
+</html>
