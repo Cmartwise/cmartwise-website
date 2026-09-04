@@ -1,6 +1,81 @@
 [build]
   publish = "."
 
+# ─────────────────────────────────────────────────────────────────────────────
+# NOT PUBLIC — keep these rules at the TOP of the file.
+#
+# `publish = "."` serves the whole repository, so every tracked file is
+# fetchable at cmartwise-coaching.eu unless something stops it. These rules
+# stop it. `force = true` is what makes them work: without it a real file on
+# disk wins over the redirect and the rule does nothing.
+#
+# What is being closed off, and why:
+#   /supabase/*  the six edge functions' full source — every exam-generation
+#                prompt, which is the actual product — plus schema*.sql, which
+#                spells out the tables and the row-level-security policies.
+#                No credentials are in there (keys are read from the Supabase
+#                environment), so nothing was leaked; this is IP and a map of
+#                the backend that a stranger has no reason to hold.
+#   /tools/*     internal scripts: the deploy batch file, the lesson recorder,
+#                the notes watcher.
+#   the .md files  setup guide and unpublished homepage drafts.
+#
+# Nothing the site does at runtime touches these paths — the portal calls the
+# functions at *.supabase.co, never at this domain — so blocking them changes
+# nothing a visitor or a student can see.
+#
+# ADDING A NEW private file at the repo root? Add a rule for it here. A new
+# folder is easier: put it under a path already covered above.
+# ─────────────────────────────────────────────────────────────────────────────
+
+[[redirects]]
+  from = "/supabase/*"
+  to = "/404.html"
+  status = 404
+  force = true
+
+[[redirects]]
+  from = "/tools/*"
+  to = "/404.html"
+  status = 404
+  force = true
+
+[[redirects]]
+  from = "/PORTAL-SETUP.md"
+  to = "/404.html"
+  status = 404
+  force = true
+
+[[redirects]]
+  from = "/homepage-copy-draft.md"
+  to = "/404.html"
+  status = 404
+  force = true
+
+[[redirects]]
+  from = "/homepage-copy-v2.md"
+  to = "/404.html"
+  status = 404
+  force = true
+
+[[redirects]]
+  from = "/homepage-copy-v3.md"
+  to = "/404.html"
+  status = 404
+  force = true
+
+# Reserved for the future: anything filed under /docs/ is private by default,
+# so moving a draft there needs no new rule.
+[[redirects]]
+  from = "/docs/*"
+  to = "/404.html"
+  status = 404
+  force = true
+
+# ─────────────────────────────────────────────────────────────────────────────
+# Clean URLs
+# ─────────────────────────────────────────────────────────────────────────────
+
 # Portal auth redirect — unauthenticated users hitting dashboard pages get sent to login
 # (actual auth is handled client-side via Supabase; these are just clean URLs)
 [[redirects]]
@@ -57,3 +132,18 @@
   from = "/coaching_es.html"
   to = "/index_es.html"
   status = 200
+
+# ─────────────────────────────────────────────────────────────────────────────
+# Security headers. Cheap, and they close the obvious passive risks:
+# clickjacking the portal into an invisible frame, MIME-sniffing an upload into
+# something executable, and leaking the full portal URL (which carries resource
+# ids) to any external site a student clicks through to.
+# ─────────────────────────────────────────────────────────────────────────────
+
+[[headers]]
+  for = "/*"
+  [headers.values]
+    X-Frame-Options = "SAMEORIGIN"
+    X-Content-Type-Options = "nosniff"
+    Referrer-Policy = "strict-origin-when-cross-origin"
+    Permissions-Policy = "geolocation=(), payment=(), usb=()"

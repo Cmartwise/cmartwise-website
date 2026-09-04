@@ -6,5 +6,7 @@ Disallow: /portal-notes.html
 Disallow: /portal-resources.html
 Disallow: /portal-tests.html
 Disallow: /portal-reset.html
+Disallow: /portal-doc.html
+Disallow: /portal-admin.html
 
 Sitemap: https://cmartwise-coaching.eu/sitemap.xml
