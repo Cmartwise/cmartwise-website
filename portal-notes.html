@@ -432,9 +432,16 @@ function vocabTypeClass(type) {
 
 // Portuguese adjectives inflect for gender: show both forms when we can derive
 // the counterpart confidently. Invariable endings (-e, -l, -z, -m, -s) return null.
+// Comparatives in -or are invariable (melhor/melhor), unlike agent adjectives
+// (trabalhador/trabalhadora), so they are listed out rather than inflected.
+const INVARIABLE_ADJECTIVES = new Set(['melhor', 'pior', 'maior', 'menor'])
+
 function adjectivePair(term, gender) {
   const t = (term || '').trim()
   if (!t || /\s/.test(t)) return null
+  // No recorded gender means no basis for a pair — never guess one.
+  if (!gender) return null
+  if (INVARIABLE_ADJECTIVES.has(t.toLowerCase()) || /ior$/i.test(t)) return null
   const fem = (gender || '').toLowerCase().startsWith('f')
   let other = null
   if (fem) {
