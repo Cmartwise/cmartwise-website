@@ -543,8 +543,9 @@ function renderVocabExpressions(v) {
 //      Portugal say the future; the synthetic "farei" is mostly written, so it
 //      sits well below. Same for "estou a fazer" over any textbook alternative.
 //   2. Positions 1-3 are the ones a student can survive on (now / done / going
-//      to), 4-5 are what turns survival into conversation (habit and
-//      description in the past, action in progress), 6+ is everything after.
+//      to). 4-5 are the two continuous forms, which carry most real
+//      conversation and, being built on estar, teach the imperfect of estar
+//      on the way. The plain imperfect follows at 6, and everything else after.
 // Each row is one tense plus the aliases the generator might emit for it,
 // matched case-insensitively on the whole string (never a substring, or
 // "future" would swallow "near future"). Anything unrecognised keeps its
@@ -553,9 +554,9 @@ const TENSE_ORDER = [
   ['present', 'presente', 'present simple', 'presente do indicativo'],
   ['simple past', 'past', 'pretérito perfeito', 'preterito perfeito', 'pretérito perfeito simples'],
   ['near future', 'future with ir', 'futuro com ir', 'futuro próximo', 'ir + infinitivo', 'going to'],
-  ['imperfect', 'pretérito imperfeito', 'preterito imperfeito', 'imperfect past'],
-  ['present continuous', 'presente contínuo', 'estar a + infinitivo', 'continuous'],
   ['past continuous', 'imperfect continuous', 'estava a + infinitivo'],
+  ['present continuous', 'presente contínuo', 'estar a + infinitivo', 'continuous'],
+  ['imperfect', 'pretérito imperfeito', 'preterito imperfeito', 'imperfect past'],
   ['conditional', 'condicional'],
   ['future', 'futuro', 'futuro simples', 'simple future'],
   ['present perfect', 'pretérito perfeito composto'],
