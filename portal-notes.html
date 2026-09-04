@@ -455,10 +455,13 @@ function adjectivePair(term, gender) {
 function renderVocabCard(v, cat) {
   const enriched = !!(v.phonetic || v.word_type)
   const isAdjective = (v.word_type || '').toLowerCase() === 'adjective'
+  const isRule = (v.word_type || '').toLowerCase() === 'grammar-note'
   const pair = isAdjective ? adjectivePair(v.term, v.gender) : null
   const showConjugations = !isAdjective && !!(v.conjugations && v.conjugations.length)
   const hasDeepDetail = !!(showConjugations || v.contexts?.length || v.fixed_expressions?.length)
-  const closedLabel = showConjugations ? '\u25b8 Show conjugations, contexts &amp; expressions' : '\u25b8 Show contexts &amp; expressions'
+  const closedLabel = showConjugations
+    ? '\u25b8 Show conjugations, contexts &amp; expressions'
+    : isRule ? '\u25b8 Show rules &amp; examples' : '\u25b8 Show contexts &amp; expressions'
   return `
     <div class="vocab-card ${vocabCatClass(cat)}">
       <div class="vocab-term-row">
@@ -504,8 +507,9 @@ function toggleVocabDetail(id, btn) {
 
 function renderVocabContexts(v) {
   if (!v.contexts?.length) return ''
+  const title = (v.word_type || '').toLowerCase() === 'grammar-note' ? 'Rules &amp; examples' : 'Contexts &amp; usage'
   return `
-    <div class="vocab-deep-section-title">Contexts &amp; usage</div>
+    <div class="vocab-deep-section-title">${title}</div>
     ${v.contexts.map(c => `
       <div class="vocab-context-block">
         ${c.label ? `<span class="vocab-context-label">${esc(c.label)}</span>` : ''}
