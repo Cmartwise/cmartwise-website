@@ -144,9 +144,11 @@ details.vocab-cat .vocab-grid{margin-top:.75rem}
 .vocab-chip.type-adverb{background:#F0E4F5;color:#9C6BB5}
 .vocab-chip.gender-m{background:#E4F0F2;color:var(--blue)}
 .vocab-chip.gender-f{background:#F0E4F5;color:#9C6BB5}
+.vocab-chip.gender-both{background:var(--sand);color:var(--muted)}
 .vocab-chip.tense{background:#FDF3DD;color:#B5851A}
 .vocab-chip.person{background:var(--sand);color:var(--muted)}
 .vocab-chip.regularity{background:#E4F0F2;color:var(--blue)}
+.vocab-chip.regularity.irregular{background:#F7E2D6;color:#B4552C}
 .vocab-detail{font-size:11px;color:var(--muted);line-height:1.5;margin-top:.2rem}
 .vocab-detail strong{color:var(--green);font-style:normal}
 .vocab-note{margin-top:.4rem;padding:5px 8px;background:#FDF3DD;border-left:2px solid #E6B84F;border-radius:0 4px 4px 0;font-size:11px;color:#7A5A10;line-height:1.5;font-style:italic}
@@ -428,13 +430,39 @@ function vocabTypeClass(type) {
   return ''
 }
 
+// Portuguese adjectives inflect for gender: show both forms when we can derive
+// the counterpart confidently. Invariable endings (-e, -l, -z, -m, -s) return null.
+function adjectivePair(term, gender) {
+  const t = (term || '').trim()
+  if (!t || /\s/.test(t)) return null
+  const fem = (gender || '').toLowerCase().startsWith('f')
+  let other = null
+  if (fem) {
+    if (/osa$/i.test(t)) other = t.replace(/osa$/i, 'oso')
+    else if (/esa$/i.test(t)) other = t.replace(/esa$/i, '\u00eas')
+    else if (/ora$/i.test(t)) other = t.replace(/ora$/i, 'or')
+    else if (/a$/i.test(t)) other = t.replace(/a$/i, 'o')
+  } else {
+    if (/oso$/i.test(t)) other = t.replace(/oso$/i, 'osa')
+    else if (/\u00eas$/i.test(t)) other = t.replace(/\u00eas$/i, 'esa')
+    else if (/or$/i.test(t)) other = t + 'a'
+    else if (/o$/i.test(t)) other = t.replace(/o$/i, 'a')
+  }
+  if (!other || other.toLowerCase() === t.toLowerCase()) return null
+  return { display: t + '/' + other, genderLabel: fem ? 'feminine/masculine' : 'masculine/feminine' }
+}
+
 function renderVocabCard(v, cat) {
   const enriched = !!(v.phonetic || v.word_type)
-  const hasDeepDetail = !!(v.conjugations && v.conjugations.length)
+  const isAdjective = (v.word_type || '').toLowerCase() === 'adjective'
+  const pair = isAdjective ? adjectivePair(v.term, v.gender) : null
+  const showConjugations = !isAdjective && !!(v.conjugations && v.conjugations.length)
+  const hasDeepDetail = !!(showConjugations || v.contexts?.length || v.fixed_expressions?.length)
+  const closedLabel = showConjugations ? '\u25b8 Show conjugations, contexts &amp; expressions' : '\u25b8 Show contexts &amp; expressions'
   return `
     <div class="vocab-card ${vocabCatClass(cat)}">
       <div class="vocab-term-row">
-        <span class="vocab-term">${esc(v.term)}</span>
+        <span class="vocab-term">${esc(pair ? pair.display : v.term)}</span>
         ${v.phonetic ? `<span class="vocab-phonetic">${esc(v.phonetic)}</span>` : ''}
         ${v.translation ? `<span class="vocab-translation">${esc(v.translation)}</span>` : ''}
         ${v.frequency ? `<span class="vocab-freq">${esc(v.frequency)}</span>` : ''}
@@ -442,12 +470,12 @@ function renderVocabCard(v, cat) {
       ${enriched ? `
         <div class="vocab-chips">
           ${v.word_type ? `<span class="vocab-chip ${vocabTypeClass(v.word_type)}">${esc(v.word_type === 'grammar-note' ? 'grammar note' : v.word_type)}</span>` : ''}
-          ${v.regularity ? `<span class="vocab-chip regularity">${esc(v.regularity)}</span>` : ''}
+          ${!isAdjective && v.regularity ? `<span class="vocab-chip regularity${/irregular/i.test(v.regularity) ? ' irregular' : ''}">${esc(v.regularity)}</span>` : ''}
           ${v.tense ? `<span class="vocab-chip tense">${esc(v.tense)}</span>` : ''}
           ${v.person ? `<span class="vocab-chip person">${esc(v.person)}</span>` : ''}
-          ${v.gender ? `<span class="vocab-chip gender-${v.gender.toLowerCase().startsWith('f') ? 'f' : 'm'}">${esc(v.gender)}</span>` : ''}
+          ${pair ? `<span class="vocab-chip gender-both">${esc(pair.genderLabel)}</span>` : v.gender ? `<span class="vocab-chip gender-${v.gender.toLowerCase().startsWith('f') ? 'f' : 'm'}">${esc(v.gender)}</span>` : ''}
         </div>
-        ${v.infinitive ? `<div class="vocab-detail"><strong>Infinitive:</strong> ${esc(v.infinitive)}</div>` : ''}
+        ${!isAdjective && v.infinitive ? `<div class="vocab-detail"><strong>Infinitive:</strong> ${esc(v.infinitive)}</div>` : ''}
         ${v.article ? `<div class="vocab-detail"><strong>Article:</strong> ${esc(v.article)}</div>` : ''}
         ${v.usage_note ? `<div class="vocab-note">${esc(v.usage_note)}</div>` : ''}
       ` : ''}
@@ -455,11 +483,11 @@ function renderVocabCard(v, cat) {
       <div class="vocab-meta">Seen ${v.times_reinforced || 1}× · last ${formatDate(v.last_seen_date)}</div>
       ${!enriched ? `<div class="vocab-pending">Grammar detail not generated yet</div>` : ''}
       ${hasDeepDetail ? `
-        <button type="button" class="vocab-expand-toggle" onclick="toggleVocabDetail('${v.id}', this)">▸ Show conjugations, contexts &amp; expressions</button>
+        <button type="button" class="vocab-expand-toggle" data-closed="${closedLabel}" data-open="▾ Hide details" onclick="toggleVocabDetail('${v.id}', this)">${closedLabel}</button>
         <div class="vocab-deep-detail" id="vocab-detail-${v.id}" style="display:none">
           ${renderVocabContexts(v)}
           ${renderVocabExpressions(v)}
-          ${renderVocabConjugations(v)}
+          ${showConjugations ? renderVocabConjugations(v) : ''}
         </div>
       ` : ''}
     </div>
@@ -471,7 +499,7 @@ function toggleVocabDetail(id, btn) {
   if (!panel) return
   const opening = panel.style.display !== 'block'
   panel.style.display = opening ? 'block' : 'none'
-  if (btn) btn.textContent = opening ? '▾ Hide details' : '▸ Show conjugations, contexts & expressions'
+  if (btn) btn.textContent = opening ? (btn.dataset.open || '▾ Hide details') : (btn.dataset.closed || '▸ Show contexts & expressions')
 }
 
 function renderVocabContexts(v) {
