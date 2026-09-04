@@ -30,9 +30,52 @@ const questionSchema = {
   properties: {
     type: {
       type: 'string',
-      enum: ['multiple_choice', 'matching', 'true_false', 'gap_fill', 'multi_select'],
+      enum: ['multiple_choice', 'matching', 'true_false', 'gap_fill', 'multi_select', 'text_completion', 'select_in_passage'],
     },
     question: { type: 'string', description: 'The question text as the student reads it.' },
+    instruction: {
+      type: 'string',
+      description:
+        'The on-screen directions shown above this question, in the exam\'s own official wording. Omit unless the per-exam brief gives you an exact string to use.',
+    },
+    passage_ref: {
+      type: 'string',
+      description:
+        'The label of the passage this question belongs to (must match a passages[].label exactly), e.g. "Passage 2". Omit for standalone questions that do not depend on a passage.',
+    },
+    blanks: {
+      type: 'array',
+      description:
+        'text_completion ONLY. One entry per blank, in the order the blanks appear in the question text. A ONE-blank item has exactly 1 entry with 5 options; a TWO- or THREE-blank item has 2 or 3 entries with exactly 3 options each. The blanks are independent and the item is scored all-or-nothing.',
+      items: {
+        type: 'object',
+        properties: {
+          label: { type: 'string', description: 'Roman numeral label matching the question text: "i", "ii" or "iii". Use "" for a single-blank item.' },
+          options: {
+            type: 'array',
+            items: { type: 'string' },
+            description: 'The candidate words or short phrases for THIS blank — real answer text, never bare letters.',
+          },
+          correct: { type: 'string', description: 'The 1-based index of the correct option for this blank as a string: "1", "2", "3", "4" or "5".' },
+        },
+        required: ['options', 'correct'],
+      },
+    },
+    correct_sentence: {
+      type: 'string',
+      description:
+        'select_in_passage ONLY: the complete sentence from the passage that answers the stem, copied EXACTLY character-for-character from the passage text including its final punctuation.',
+    },
+    select_count: {
+      type: 'number',
+      description:
+        'multi_select ONLY. Set to 2 for a Sentence Equivalence item (6 options, exactly two correct). OMIT for a Reading Comprehension select-all-that-apply item (3 options, where one, two or all three may be correct and the student is not told how many).',
+    },
+    gre_kind: {
+      type: 'string',
+      enum: ['RC', 'TC', 'SE'],
+      description: 'GRE only: which of the three Verbal question categories this item belongs to. Omit for non-GRE exams.',
+    },
     options: {
       type: 'array',
       items: { type: 'string' },
@@ -47,7 +90,8 @@ const questionSchema = {
     correct_multi: {
       type: 'array',
       items: { type: 'string' },
-      description: 'multi_select ONLY: the letters of every correct option, e.g. ["B","E"].',
+      description:
+        'multi_select ONLY: the letters of every correct option, e.g. ["B","E"]. A Sentence Equivalence item has exactly two. A Reading Comprehension select-all-that-apply item has one, two or three — vary this genuinely across items, because always having two is a tell the real exam does not give.',
     },
     explanation: {
       type: 'string',
@@ -259,28 +303,181 @@ Part 3: type "interaction", instruction "Part 3: Discussion connected to Part 2.
 evaluation_rubric: fluency and coherence / lexical resource / grammatical range and accuracy / pronunciation. duration_minutes: 15.`,
   },
 
-  // ── GRE — General Test. Real exam (since Sept 2023): Verbal Reasoning
-  // (reading comprehension + text completion + sentence equivalence) and a
-  // SINGLE Analyze-an-Issue essay (Argument task was removed). The real GRE
-  // has NO listening or speaking section at all — those are intentionally
-  // not offered for GRE in this app (see setup screen logic).
+  // ── GRE — General Test, structure verified against ETS August 2026.
+  // Verbal Reasoning is TWO section-level-adaptive sections: Section 1 is
+  // 12 questions in 18 minutes and is always of average difficulty; Section 2
+  // is 15 questions in 23 minutes and its difficulty is chosen from the
+  // candidate's Section 1 performance. 27 questions, 41 minutes in total.
+  // ETS states about half the questions are passage-based and the other half
+  // are Text Completion + Sentence Equivalence; it publishes no finer split,
+  // so the counts below hold that ratio without inventing precision.
+  // Analytical Writing is a SINGLE Analyze-an-Issue task, 30 minutes, always
+  // administered first. The real GRE has NO listening or speaking section —
+  // those are intentionally not offered for GRE (see setup screen logic).
+  // GRE prompts are built per-request by greVerbalPrompt/greIssuePrompt below,
+  // so these entries exist only to register the exam/section pair.
   GRE: {
-    reading: `Generate a GRE Verbal Reasoning practice set.
-Real GRE Verbal Reasoning mixes three item types: reading comprehension (passage-based multiple choice), text completion (a sentence with a blank, choose the best word), and sentence equivalence (choose the TWO answer choices that both fit the blank and produce sentences with a similar meaning).
-Produce ONE passages entry, label "", a 220-word dense academic passage.
-Then 7 questions:
-- 3 multiple_choice with 5 options, passage-based; the explanation says why the right answer is right AND why the others fail.
-- 2 multiple_choice with 5 options, each question prefixed "Text Completion: " and containing a standalone sentence (unrelated to the passage) with a blank shown as "______".
-- 2 multi_select with exactly 6 options, each question prefixed "Sentence Equivalence: " with a standalone sentence and a "______" blank, where exactly TWO options are synonyms that both fit; put both letters in correct_multi. duration_minutes: 20.`,
-
-    writing: `Generate a GRE Analytical Writing practice task.
-Since 2023 the real GRE Analytical Writing section is a SINGLE "Analyze an Issue" essay, 30 minutes, no separate Argument task. ETS recommends roughly 500-600 words.
-One task: prompt starts "Analyze an Issue: " followed by a general claim or opinion statement to discuss. prompt_en is the standard ETS instruction to discuss the extent of agreement/disagreement, explain reasoning, and address the most compelling counter-cases. word_count_min 500, word_count_max 650. duration_minutes: 30.`,
+    reading: 'GRE_VERBAL_DYNAMIC',
+    writing: 'GRE_ISSUE_DYNAMIC',
   },
+}
+
+// ── GRE Verbal Reasoning ───────────────────────────────────────────────────
+// Section shapes. ETS publishes the question counts and timings per section
+// and the ~50/50 passage-vs-sentence split, but not a Text-Completion-versus-
+// Sentence-Equivalence breakdown. These splits honour the published ratio and
+// are our approximation of the rest — not an ETS figure.
+const GRE_SECTIONS: Record<number, { questions: number; minutes: number; rc: number; tc: number; se: number }> = {
+  1: { questions: 12, minutes: 18, rc: 6, tc: 3, se: 3 },
+  2: { questions: 15, minutes: 23, rc: 8, tc: 4, se: 3 },
+}
+
+// Section-level adaptivity. ETS confirms the second section's difficulty is
+// selected from performance on the first, but does not publish how many tiers
+// exist or where the thresholds sit — three tiers is our approximation.
+const GRE_DIFFICULTY: Record<string, string> = {
+  average:
+    'Pitch every item at AVERAGE difficulty — this is the calibrated first section that every candidate sees.',
+  easier:
+    'Pitch every item BELOW average difficulty: more common vocabulary, shorter and more concrete passages, and logical relationships signalled by explicit connectives.',
+  harder:
+    'Pitch every item ABOVE average difficulty: lower-frequency vocabulary, denser and more abstract passages, relationships that must be inferred rather than signalled, and distractors that are defensible until closely examined.',
+}
+
+function greVerbalPrompt(sectionNumber: number, difficulty: string): string {
+  const shape = GRE_SECTIONS[sectionNumber] || GRE_SECTIONS[1]
+  const tier = GRE_DIFFICULTY[difficulty] || GRE_DIFFICULTY.average
+
+  return `Generate Section ${sectionNumber} of the Verbal Reasoning measure of the GRE General Test: exactly ${shape.questions} questions, duration_minutes ${shape.minutes}.
+
+${tier}
+
+Set gre_kind on EVERY question ("RC", "TC" or "SE"). The section must contain exactly:
+- ${shape.rc} Reading Comprehension questions (gre_kind "RC")
+- ${shape.tc} Text Completion questions (gre_kind "TC")
+- ${shape.se} Sentence Equivalence questions (gre_kind "SE")
+
+Order them the way a real section is ordered: interleave the passage sets with the sentence questions rather than grouping all of one type together.
+
+═══ READING COMPREHENSION (${shape.rc} questions) ═══
+Passages. Produce ${sectionNumber === 1 ? '3' : '4'} passages. Give each a label "Passage 1", "Passage 2"… and set passage_ref on every RC question to the label of the passage it belongs to.
+- Most passages are ONE paragraph. Exactly one passage in this section is several paragraphs long (3-4 paragraphs), and it carries the most questions.
+- A passage carries between one and six questions. Short one-paragraph passages usually carry one or two.
+- Make ONE of the short passages an argument: a single paragraph advancing a claim on some evidence, followed by exactly one question asking what would most weaken or most strengthen the support, or what the argument assumes. ETS does not treat this as a separate question type — it is a Reading Comprehension item — so keep gre_kind "RC".
+- Draw subjects from the range ETS uses: physical sciences, biological sciences, social sciences, business, arts and humanities, and everyday topics. Do not make them all science. Write them as adapted from academic and non-academic books and periodicals: measured, impersonal, frequently concerned with how scholars disagree.
+
+The three Reading Comprehension answer formats, all of which must appear:
+1. Select one answer choice — type "multiple_choice" with EXACTLY 5 options. instruction: "Select only one answer choice."
+2. Select one or more answer choices — type "multi_select" with EXACTLY 3 options, correct_multi holding one, two or three letters. Do NOT set select_count. instruction: "Consider each of the three choices separately and select all that apply." Include at least one of these in the section, and do not make every such item have two correct answers — one-correct and three-correct items are both real.
+3. Select-in-passage — type "select_in_passage". The question is a description of a sentence ("Select the sentence that…"), and correct_sentence is that sentence copied EXACTLY from the passage, character for character including its final punctuation. Set passage_ref. instruction: "Click on the sentence in the passage that meets the description." Include exactly one of these, and put it on a passage where only one sentence truly fits the description.
+
+Question stems should test what ETS lists: the main idea, what the passage implies, the author's assumptions and perspective, the function of a particular detail, the meaning of a word as it is used in the passage, the structure of the argument, and alternative explanations. Not just literal retrieval.
+
+═══ TEXT COMPLETION (${shape.tc} questions) ═══
+type "text_completion". A short passage of one to five sentences with one, two or three blanks. Vary the blank count across the ${shape.tc} items in this section — include at least one multi-blank item, and if there are three or more TC items make one of them a three-blank item.
+- Write the blanks in the question text as "______" for a single blank, and as "(i) ______", "(ii) ______", "(iii) ______" for multi-blank items.
+- blanks[] has one entry per blank in order. A ONE-blank item has exactly 5 options in its single entry. A TWO- or THREE-blank item has exactly 3 options in each entry. Set label to "" for a single blank and to "i"/"ii"/"iii" for multi-blank items.
+- correct is the 1-based index of the right option for that blank, as a string.
+- Options may be single words or short phrases.
+- The blanks must be genuinely interdependent in MEANING while remaining independent as choices: the reader should have to work out the logic of the whole passage, and it should be possible to fill a later blank before an earlier one.
+- There is no partial credit, so every blank must have exactly one defensible answer. Distractors must be words that a candidate could plausibly want — wrong because of the passage's logic, not because they are obviously silly.
+instruction: "For each blank select one entry from the corresponding column of choices. Fill all blanks in the way that best completes the text."
+
+═══ SENTENCE EQUIVALENCE (${shape.se} questions) ═══
+type "multi_select" with EXACTLY 6 options, select_count 2, and exactly two letters in correct_multi.
+- A SINGLE sentence with exactly ONE blank. Never two sentences, never two blanks.
+- The two credited choices must produce two completed sentences that are ALIKE IN MEANING. They need not be dictionary synonyms — what must match is the meaning of the finished sentences.
+- Build the two traps the real exam builds. (a) Include a decoy pair: two options that genuinely are synonyms of each other but produce an incoherent or contextually wrong sentence. (b) Include at least one orphan: a word that fits the blank well but has no meaning-partner among the other five.
+- The sentence must contain the signal that decides it — a contrast, a cause, a concession, a definition after a colon.
+instruction: "Select the two answer choices that, when used to complete the sentence, fit the meaning of the sentence as a whole and produce completed sentences that are alike in meaning."
+
+═══ ACROSS THE WHOLE SECTION ═══
+- Every question is scored all-or-nothing. There is no partial credit anywhere in GRE Verbal, so no item may have a second defensible answer.
+- explanation: say why the credited answer is right AND why the most tempting wrong choice fails. For Sentence Equivalence, name the decoy pair and say why it does not work.
+- Never use "true_false", "matching" or "gap_fill" — none of them exists on the GRE.
+- Vocabulary should be the register the GRE actually tests: precise, mid-to-low frequency, the sort of word an educated reader meets in serious prose. Not obscure for its own sake.`
+}
+
+// The six official Issue instruction paragraphs. ETS pairs each topic in its
+// published pool with one of these, and warns that the same statement can
+// appear with different directions — so the directions, not the statement,
+// decide what the essay has to do. One is chosen per generated task so the
+// student meets the full range across a few sittings rather than always
+// drilling the commonest one.
+const GRE_ISSUE_INSTRUCTIONS: { key: string; brief: string; directions: string }[] = [
+  {
+    key: 'statement',
+    brief: 'a statement, agree/disagree, considering ways it might or might not hold true',
+    directions:
+      'Write a response in which you discuss the extent to which you agree or disagree with the statement and explain your reasoning for the position you take. In developing and supporting your position, you should consider ways in which the statement might or might not hold true, and explain how these considerations shape your position.',
+  },
+  {
+    key: 'recommendation',
+    brief: 'a recommendation, with the specific circumstances in which adopting it would or would not be advantageous',
+    directions:
+      'Write a response in which you discuss the extent to which you agree or disagree with the recommendation and explain your reasoning for the position you take. In developing and supporting your position, describe specific circumstances in which adopting the recommendation would or would not be advantageous and explain how these examples shape your position.',
+  },
+  {
+    key: 'claim_and_reason',
+    brief: 'a claim together with the reason it rests on — both must be addressed',
+    directions:
+      'Write a response in which you discuss the extent to which you agree or disagree with the claim and the reason on which that claim is based.',
+  },
+  {
+    key: 'challenge',
+    brief: 'a claim, requiring the most compelling challenges to your own position to be addressed',
+    directions:
+      'Write a response in which you discuss the extent to which you agree or disagree with the claim. In developing and supporting your position, be sure to address the most compelling reasons and/or examples that could be used to challenge your position.',
+  },
+  {
+    key: 'two_views',
+    brief: 'two competing views, asking which is closer to your own',
+    directions:
+      'Write a response in which you discuss which view more closely aligns with your own position and explain your reasoning for the position you take. In developing and supporting your position, you should address both of the views presented.',
+  },
+  {
+    key: 'policy',
+    brief: 'a policy, and the possible consequences of implementing it',
+    directions:
+      'Write a response in which you discuss your views on the policy and explain your reasoning for the position you take. In developing and supporting your position, you should consider the possible consequences of implementing the policy and explain how these consequences shape your position.',
+  },
+]
+
+function greIssuePrompt(variantKey?: string): string {
+  const pick =
+    GRE_ISSUE_INSTRUCTIONS.find((v) => v.key === variantKey) ||
+    GRE_ISSUE_INSTRUCTIONS[Math.floor(Math.random() * GRE_ISSUE_INSTRUCTIONS.length)]
+
+  return `Generate one Analyze an Issue task for the Analytical Writing measure of the GRE General Test.
+
+Since September 2023 the measure is this single task, 30 minutes, and it is always administered first. There is no Argument task.
+
+Write ONE task with:
+- prompt: the issue statement only — the topic as ETS words its pool entries. A general claim about society, education, government, technology, work, the arts or the pursuit of knowledge, of the kind an educated person can argue either way without specialist knowledge. One or two sentences. Do not prefix it with "Analyze an Issue:" or any other label. This one must be a ${pick.brief}.
+- prompt_en: EXACTLY this directions paragraph, copied verbatim and unchanged:
+${pick.directions}
+
+Rules that matter:
+- The statement must be genuinely arguable in both directions. If one side is obviously correct there is nothing to analyse.
+- It must be answerable from general knowledge and reasoning. No question requiring a particular country's law, a named study, or technical expertise.
+- Do NOT set word_count_min or word_count_max. ETS publishes no length requirement or recommendation for this task, and the scoring rubric contains no length criterion — a fabricated word target would teach the student the wrong thing.
+- duration_minutes: 30.`
 }
 
 // ── Validation: nothing malformed is allowed to reach a student ────────────
 const LETTERS = ['A', 'B', 'C', 'D', 'E', 'F']
+
+// Fields that describe an item without being part of its answer mechanics.
+// They have to be copied through explicitly: the cleaner rebuilds each question
+// from scratch rather than spreading the model's object, so anything not named
+// here silently disappears before it reaches the student.
+function carryOver(q: any) {
+  const extra: any = {}
+  if (typeof q.instruction === 'string' && q.instruction.trim()) extra.instruction = q.instruction.trim()
+  if (typeof q.passage_ref === 'string' && q.passage_ref.trim()) extra.passage_ref = q.passage_ref.trim()
+  if (q.gre_kind === 'RC' || q.gre_kind === 'TC' || q.gre_kind === 'SE') extra.gre_kind = q.gre_kind
+  return extra
+}
 
 function cleanQuestions(rawQuestions: any[], problems: string[]): any[] {
   const out: any[] = []
@@ -290,6 +487,62 @@ function cleanQuestions(rawQuestions: any[], problems: string[]): any[] {
       continue
     }
     const type = q.type || 'multiple_choice'
+
+    // ── Text Completion ──────────────────────────────────────────────────
+    // One to three blanks. A single blank offers five choices; two or three
+    // blanks offer exactly three each. Scored all-or-nothing, so a blank whose
+    // key is out of range makes the whole item unanswerable, not just wrong.
+    if (type === 'text_completion') {
+      const blanks = Array.isArray(q.blanks) ? q.blanks : []
+      if (blanks.length < 1 || blanks.length > 3) {
+        problems.push(`dropped "${q.question.slice(0, 40)}…" — text completion needs 1-3 blanks, got ${blanks.length}`)
+        continue
+      }
+      const wanted = blanks.length === 1 ? 5 : 3
+      const cleaned: any[] = []
+      let bad = ''
+      blanks.forEach((b: any, i: number) => {
+        const options = (b?.options || []).map((o: any) => String(o ?? '').trim())
+        if (options.length !== wanted) {
+          bad = `blank ${i + 1} has ${options.length} options, a ${blanks.length}-blank item needs ${wanted}`
+          return
+        }
+        if (options.some((o: string) => !o)) { bad = `blank ${i + 1} has an empty option`; return }
+        // Same failure the options array has: the model copies the letter
+        // labels out of the schema and the student sees a bullet with no word
+        // beside it. Checked per blank, and only when EVERY choice is its own
+        // position letter, so a legitimate one-letter choice survives.
+        if (options.every((o: string, k: number) => new RegExp(`^${LETTERS[k]}[).:]?$`, 'i').test(o))) {
+          bad = `blank ${i + 1} has letter labels instead of answer text`; return
+        }
+        if (new Set(options.map((o: string) => o.toLowerCase())).size !== options.length) {
+          bad = `blank ${i + 1} has duplicate options`; return
+        }
+        const idx = parseInt(String(b?.correct ?? '').trim(), 10)
+        if (!(idx >= 1 && idx <= options.length)) { bad = `blank ${i + 1} has answer "${b?.correct}" outside 1-${options.length}`; return }
+        cleaned.push({ label: String(b?.label ?? '').trim(), options, correct: idx })
+      })
+      if (bad || cleaned.length !== blanks.length) {
+        problems.push(`dropped "${q.question.slice(0, 40)}…" — ${bad || 'a blank could not be read'}`)
+        continue
+      }
+      out.push({ type, question: q.question, blanks: cleaned, explanation: q.explanation || '', ...carryOver(q) })
+      continue
+    }
+
+    // ── Select-in-passage ────────────────────────────────────────────────
+    // The answer is a sentence inside the passage, so it can only be checked
+    // against the passage itself — that happens in normalise(), which is the
+    // only place the passages are in scope.
+    if (type === 'select_in_passage') {
+      const sentence = String(q.correct_sentence ?? '').trim()
+      if (!sentence) {
+        problems.push(`dropped "${q.question.slice(0, 40)}…" — select-in-passage has no target sentence`)
+        continue
+      }
+      out.push({ type, question: q.question, correct_sentence: sentence, explanation: q.explanation || '', ...carryOver(q) })
+      continue
+    }
 
     if (type === 'multiple_choice' || type === 'matching' || type === 'multi_select') {
       const options = (q.options || []).map((o: any) => String(o ?? '').trim())
@@ -318,12 +571,23 @@ function cleanQuestions(rawQuestions: any[], problems: string[]): any[] {
 
       if (type === 'multi_select') {
         const letters = (q.correct_multi || []).map((l: any) => String(l ?? '').trim().toUpperCase())
-        const valid = letters.filter((l: string) => LETTERS.indexOf(l) > -1 && LETTERS.indexOf(l) < options.length)
-        if (valid.length < 2) {
-          problems.push(`dropped "${q.question.slice(0, 40)}…" — multi_select needs 2+ valid answer letters`)
+        const valid = [...new Set(letters.filter((l: string) => LETTERS.indexOf(l) > -1 && LETTERS.indexOf(l) < options.length))]
+        // select_count 2 marks a Sentence Equivalence item: six choices, exactly
+        // two credited. Without it this is a Reading Comprehension select-all-
+        // that-apply item, where ONE correct answer out of three is legitimate —
+        // the old "2 or more" floor silently deleted every single-answer one.
+        const wantTwo = Number(q.select_count) === 2
+        if (wantTwo && valid.length !== 2) {
+          problems.push(`dropped "${q.question.slice(0, 40)}…" — sentence equivalence needs exactly 2 answer letters, got ${valid.length}`)
           continue
         }
-        out.push({ type, question: q.question, options, correct: valid, explanation: q.explanation || '' })
+        if (!wantTwo && (valid.length < 1 || valid.length > options.length)) {
+          problems.push(`dropped "${q.question.slice(0, 40)}…" — select-all-that-apply needs 1-${options.length} answer letters, got ${valid.length}`)
+          continue
+        }
+        const built: any = { type, question: q.question, options, correct: valid, explanation: q.explanation || '', ...carryOver(q) }
+        if (wantTwo) built.select_count = 2
+        out.push(built)
         continue
       }
 
@@ -333,7 +597,7 @@ function cleanQuestions(rawQuestions: any[], problems: string[]): any[] {
         problems.push(`dropped "${q.question.slice(0, 40)}…" — correct answer "${q.correct}" is not one of the options`)
         continue
       }
-      out.push({ type, question: q.question, options, correct: letter, explanation: q.explanation || '' })
+      out.push({ type, question: q.question, options, correct: letter, explanation: q.explanation || '', ...carryOver(q) })
       continue
     }
 
@@ -344,7 +608,7 @@ function cleanQuestions(rawQuestions: any[], problems: string[]): any[] {
         continue
       }
       // Normalised to a real boolean: that is what the portal already expects.
-      out.push({ type, question: q.question, correct: c === 'true', explanation: q.explanation || '' })
+      out.push({ type, question: q.question, correct: c === 'true', explanation: q.explanation || '', ...carryOver(q) })
       continue
     }
 
@@ -354,11 +618,68 @@ function cleanQuestions(rawQuestions: any[], problems: string[]): any[] {
         problems.push(`dropped "${q.question.slice(0, 40)}…" — gap_fill has no answer`)
         continue
       }
-      out.push({ type, question: q.question, correct: answer, explanation: q.explanation || '' })
+      out.push({ type, question: q.question, correct: answer, explanation: q.explanation || '', ...carryOver(q) })
       continue
     }
 
     problems.push(`dropped a question of unknown type "${type}"`)
+  }
+  return out
+}
+
+// Split a passage the way the student will see it clicked. The split happens
+// HERE and the resulting sentences travel with the question, so the browser
+// never re-splits: two splitters that disagree by one sentence would make a
+// correct click score as wrong, and the student would have no way to tell why.
+function splitSentences(text: string): string[] {
+  return String(text || '')
+    .split(/(?<=[.!?]["')\]]?)\s+(?=[A-Z"'(\[])/)
+    .map((s) => s.trim())
+    .filter(Boolean)
+}
+
+// Tie every question to the passage it belongs to, and turn a select-in-passage
+// answer into an index the client can compare against. A stem whose target
+// sentence is not actually in the passage is unanswerable however carefully the
+// student reads, so it is dropped rather than shown.
+function resolvePassageLinks(questions: any[], passages: any[], problems: string[]): any[] {
+  const norm = (s: string) => String(s || '').toLowerCase().replace(/\s+/g, ' ').replace(/[“”"']/g, '"').trim()
+  const byLabel = new Map(passages.map((p: any, i: number) => [norm(p.label), i]))
+
+  const out: any[] = []
+  for (const q of questions) {
+    let pIdx = q.passage_ref !== undefined ? byLabel.get(norm(q.passage_ref)) : undefined
+    if (q.passage_ref !== undefined && pIdx === undefined) {
+      // A dangling reference is a labelling slip, not a broken item — the
+      // question still reads fine, it just loses its passage pin.
+      problems.push(`question "${String(q.question).slice(0, 40)}…" referenced unknown passage "${q.passage_ref}"`)
+      delete q.passage_ref
+    }
+
+    if (q.type === 'select_in_passage') {
+      // Fall back to searching every passage: a missing or wrong label should
+      // not sink an otherwise good item.
+      const candidates = pIdx !== undefined ? [pIdx] : passages.map((_: any, i: number) => i)
+      let found: { p: number; s: number; sentences: string[] } | null = null
+      for (const i of candidates) {
+        const sentences = splitSentences(passages[i].text)
+        let s = sentences.findIndex((x) => norm(x) === norm(q.correct_sentence))
+        if (s < 0) s = sentences.findIndex((x) => norm(x).includes(norm(q.correct_sentence)) && norm(q.correct_sentence).length > 25)
+        if (s >= 0) { found = { p: i, s, sentences }; break }
+      }
+      if (!found) {
+        problems.push(`dropped "${String(q.question).slice(0, 40)}…" — its target sentence is not in any passage`)
+        continue
+      }
+      q.passage_ref = passages[found.p].label
+      q.sentences = found.sentences
+      q.correct = found.s
+      delete q.correct_sentence
+      out.push(q)
+      continue
+    }
+
+    out.push(q)
   }
   return out
 }
@@ -375,7 +696,7 @@ function normalise(section: Section, parsed: any) {
     out.passages = passages
     // Kept so anything still reading the old flat field keeps working.
     out.passage = passages.map((p: any) => (p.label ? `${p.label}:\n${p.text}` : p.text)).join('\n\n')
-    out.questions = cleanQuestions(parsed.questions, problems)
+    out.questions = resolvePassageLinks(cleanQuestions(parsed.questions, problems), passages, problems)
     if (out.questions.length < 3) throw new Error(`Only ${out.questions.length} usable question(s) were generated. Please try again.`)
   } else if (section === 'listening') {
     // Track ids must be unique: the portal groups questions by track id to
@@ -418,7 +739,7 @@ Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders })
 
   try {
-    const { testType, section } = await req.json()
+    const { testType, section, sectionNumber, difficulty, issueVariant } = await req.json()
     const promptKey = testType as keyof typeof PROMPTS
     const sec = section as Section
 
@@ -431,16 +752,37 @@ Deno.serve(async (req) => {
     const apiKey = Deno.env.get('ANTHROPIC_API_KEY')
     if (!apiKey) throw new Error('ANTHROPIC_API_KEY not set in Supabase secrets')
 
+    const isGRE = promptKey === 'GRE'
+    const greSection = Number(sectionNumber) === 2 ? 2 : 1
+    const greDifficulty = greSection === 1 ? 'average' : (GRE_DIFFICULTY[difficulty] ? difficulty : 'average')
+
+    let userPrompt = PROMPTS[promptKey][sec] as string
+    if (isGRE && sec === 'reading') userPrompt = greVerbalPrompt(greSection, greDifficulty)
+    if (isGRE && sec === 'writing') userPrompt = greIssuePrompt(issueVariant)
+
+    // GRE items are the hardest thing this function writes: a Sentence
+    // Equivalence question needs two words that genuinely converge in meaning
+    // plus a decoy pair that genuinely does not, and a three-blank Text
+    // Completion has to hold together logically across all three. Haiku writes
+    // the CAPLE and IELTS papers well but produces GRE items with two
+    // defensible answers, so GRE gets the stronger model and room for a
+    // 15-question section.
+    const model = isGRE ? 'claude-sonnet-5' : 'claude-haiku-4-5-20251001'
+    const maxTokens = isGRE && sec === 'reading' ? 16000 : 8000
+
     const client = new Anthropic({ apiKey })
     const message = await client.messages.create({
-      model: 'claude-haiku-4-5-20251001',
-      max_tokens: 8000,
+      model,
+      max_tokens: maxTokens,
       system:
         'You are generating a language exam practice test. Hard rules, no exceptions: ' +
         '(1) Every question must be answerable strictly from the given passage/script/text. Never introduce a fact, name, place or detail that is not stated or directly implied there. ' +
         '(2) The "options" array holds the ANSWER TEXT the student reads — never the bare letters "A"/"B"/"C"/"D", and never blank. The interface draws the letter labels itself, so an option of "A" shows the student a bullet with no answer next to it. ' +
         '(3) "correct" is the LETTER of the right option, matching its position in the options array. ' +
         '(4) Portuguese content keeps its diacritics (ã, õ, ç, á, é, í, ó, ú, â, ê, ô, à) and uses European Portuguese, never Brazilian. ' +
+        '(5) A text_completion question puts its choices in blanks[], NOT in options, and each blank\'s "correct" is a 1-based index as a string ("1".."5"), not a letter. ' +
+        '(6) A select_in_passage question has no options: correct_sentence must be one complete sentence copied character-for-character out of the passage, so that it can be matched back to it. ' +
+        '(7) Exactly one answer must be defensible. Before submitting, re-read each distractor and ask whether a careful reader could argue for it; if so, rewrite it. ' +
         'Call submit_test exactly once.',
       tools: [{
         name: 'submit_test',
@@ -448,13 +790,36 @@ Deno.serve(async (req) => {
         input_schema: schemaFor(sec) as any,
       }],
       tool_choice: { type: 'tool', name: 'submit_test' },
-      messages: [{ role: 'user', content: PROMPTS[promptKey][sec] as string }]
+      messages: [{ role: 'user', content: userPrompt }]
     })
 
     const toolBlock: any = message.content.find((b: any) => b.type === 'tool_use')
     if (!toolBlock) throw new Error('The generator did not return a test. Please try again.')
 
     const result = normalise(sec, toolBlock.input)
+
+    if (isGRE && sec === 'reading') {
+      // The section's own identity travels with it: the client runs the two
+      // sections back to back under separate timers and needs to know which
+      // one it is holding, and the timing is the real exam's, not the model's.
+      const shape = GRE_SECTIONS[greSection]
+      result.section_number = greSection
+      result.section_label = `Verbal Reasoning — Section ${greSection} of 2`
+      result.duration_minutes = shape.minutes
+      result.expected_questions = shape.questions
+      result.difficulty = greDifficulty
+      result.has_next_section = greSection === 1
+    }
+    if (isGRE && sec === 'writing') {
+      result.duration_minutes = 30
+      // ETS publishes no length requirement for the Issue task and its rubric
+      // has no length criterion, so any word target here would be invented.
+      result.tasks = (result.tasks || []).map((t: any) => {
+        const { word_count_min, word_count_max, ...rest } = t
+        return rest
+      })
+      result.no_word_limit = true
+    }
 
     return new Response(JSON.stringify(result), {
       headers: { ...corsHeaders, 'Content-Type': 'application/json' }

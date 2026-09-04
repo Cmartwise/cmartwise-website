@@ -169,6 +169,32 @@ nav{position:sticky;top:0;z-index:100;display:flex;align-items:center;gap:20px;p
 .next-btn,.submit-btn{background:var(--primary);color:#fff;border-color:var(--primary)}
 .next-btn:hover,.submit-btn:hover{background:var(--primary-dark)}
 .next-btn:disabled{opacity:.4;cursor:not-allowed}
+.nav-tools{display:flex;gap:.5rem}
+.mark-btn{padding:.6rem 1rem;border-radius:100px;font-family:'Quicksand',sans-serif;font-weight:700;font-size:.82rem;cursor:pointer;background:none;color:var(--muted);border:1.5px solid var(--border);transition:.2s}
+.mark-btn:hover{border-color:var(--primary);color:var(--primary)}
+.mark-btn.on{background:#F3C969;border-color:#D9A520;color:#5A4409}
+.review-overlay{display:none;position:fixed;inset:0;background:rgba(26,58,74,.55);z-index:50;align-items:center;justify-content:center;padding:1.5rem}
+.review-overlay.open{display:flex}
+.review-panel{background:#fff;border-radius:18px;padding:1.75rem;max-width:560px;width:100%;max-height:86vh;overflow:auto}
+.review-panel h3{margin:0 0 .35rem;font-size:1.15rem}
+.review-sub{margin:0 0 1rem;font-size:.85rem;color:var(--muted)}
+.review-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(56px,1fr));gap:.5rem;margin-bottom:1rem}
+.review-cell{padding:.55rem .3rem;border-radius:9px;border:1.5px solid var(--border);text-align:center;font-weight:700;font-size:.85rem;cursor:pointer;background:#fff;position:relative}
+.review-cell.answered{background:#E8F0EC;border-color:#2E7D5B;color:#1D5C41}
+.review-cell.flagged{border-color:#D9A520;box-shadow:inset 0 0 0 2px #F3C969}
+.review-cell:hover{border-color:var(--primary)}
+.review-legend{display:flex;gap:1rem;flex-wrap:wrap;font-size:.78rem;color:var(--muted);margin-bottom:1.25rem}
+.review-legend .sw{display:inline-block;width:11px;height:11px;border-radius:3px;border:1.5px solid var(--border);margin-right:.3rem;vertical-align:-1px}
+.review-legend .sw.answered{background:#E8F0EC;border-color:#2E7D5B}
+.review-legend .sw.flagged{border-color:#D9A520;box-shadow:inset 0 0 0 2px #F3C969}
+.review-actions{display:flex;justify-content:space-between;gap:.75rem}
+.exam-directions{font-size:.82rem;color:var(--muted);font-style:italic;border-left:3px solid var(--border);padding:.45rem .75rem;margin-bottom:.9rem;line-height:1.5}
+.tc-blank{margin:.9rem 0}
+.tc-blank-label{font-size:.74rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin-bottom:.4rem}
+.sip-sentence{cursor:pointer;padding:.1rem .15rem;border-radius:4px;transition:.15s}
+.sip-sentence:hover{background:#FBEFD9}
+.sip-sentence.picked{background:#F3C969;box-shadow:0 0 0 2px #D9A520}
+.section-pill{display:inline-block;background:var(--primary);color:#fff;font-size:.7rem;font-weight:700;letter-spacing:.05em;text-transform:uppercase;padding:2px 9px;border-radius:20px;margin-left:.4rem}
 
 .results-header{text-align:center;padding:2rem 0 1.5rem;border-bottom:1px solid var(--border);margin-bottom:2rem}
 .score-circle{width:130px;height:130px;border-radius:50%;display:flex;align-items:center;justify-content:center;margin:0 auto 1rem}
@@ -303,7 +329,10 @@ nav{position:sticky;top:0;z-index:100;display:flex;align-items:center;gap:20px;p
         </div>
       </div>
       <div id="gre-section-note" style="display:none;font-size:.78rem;color:var(--muted);margin-top:.6rem;font-style:italic">
-        The real GRE has no Listening or Speaking section — only Verbal Reasoning (Reading) and a single Analytical Writing essay.
+        The real GRE has no Listening or Speaking section — only Verbal Reasoning and a single Analytical Writing essay.
+        Choosing <strong>Reading</strong> runs the full Verbal measure: Section 1 is 12 questions in 18 minutes, then
+        Section 2 is 15 questions in 23 minutes at a difficulty chosen from how Section 1 went, exactly as the real
+        section-level adaptive test does. <strong>Writing</strong> is one Analyze an Issue task in 30 minutes.
       </div>
     </div>
 
@@ -352,8 +381,31 @@ nav{position:sticky;top:0;z-index:100;display:flex;align-items:center;gap:20px;p
     <div id="test-content"></div>
     <div class="nav-row">
       <button class="prev-btn" id="prev-btn" onclick="prevQ()" style="visibility:hidden">← Back</button>
+      <div class="nav-tools" id="nav-tools" style="display:none">
+        <button class="mark-btn" id="mark-btn" onclick="toggleMark()">☆ Mark</button>
+        <button class="mark-btn" id="review-btn" onclick="openReview()">Review</button>
+      </div>
       <button class="next-btn" id="next-btn" onclick="nextQ()">Next →</button>
       <button class="submit-btn" id="submit-btn" onclick="submitTest()" style="display:none">Submit test →</button>
+    </div>
+  </div>
+
+  <!-- Review screen. The real GRE lets you skip, flag and come back to any
+       question inside a section, then shows exactly this before you commit. -->
+  <div class="review-overlay" id="review-overlay" onclick="if(event.target===this)closeReview()">
+    <div class="review-panel">
+      <h3 id="review-title">Review your answers</h3>
+      <p class="review-sub" id="review-sub"></p>
+      <div class="review-grid" id="review-grid"></div>
+      <div class="review-legend">
+        <span><i class="sw answered"></i> Answered</span>
+        <span><i class="sw unanswered"></i> Not answered</span>
+        <span><i class="sw flagged"></i> Marked</span>
+      </div>
+      <div class="review-actions">
+        <button class="prev-btn" onclick="closeReview()">← Keep working</button>
+        <button class="submit-btn" style="display:inline-block" onclick="closeReview();submitTest()" id="review-submit">Submit section →</button>
+      </div>
     </div>
   </div>
 
@@ -410,7 +462,7 @@ const TEST_INFO = {
   DEPLE: '<strong>DEPLE (B1)</strong> is the CAPLE exam one level above CIPLE — proves intermediate everyday Portuguese, often used for residency or as general proof of ability.',
   DIPLE: '<strong>DIPLE (B2)</strong> is CAPLE\'s upper-intermediate certificate — required for certain work visas and professional credentials, and chosen by anyone wanting solid proof of real fluency.',
   IELTS: '<strong>IELTS Academic</strong> is the standard English test for university admissions, skilled-worker visas, and professional registration worldwide.',
-  GRE: '<strong>GRE</strong> is required for graduate school admissions (mainly in the US). This practice covers Verbal Reasoning and Analytical Writing — the real GRE has no Listening or Speaking section.'
+  GRE: '<strong>GRE</strong> is required for graduate school admissions (mainly in the US). This practice covers the full Verbal Reasoning measure — 27 questions across two adaptive sections, mixing Reading Comprehension, Text Completion and Sentence Equivalence — and the single 30-minute Analyze an Issue essay. There is no Listening or Speaking section on the real GRE, and no partial credit anywhere in Verbal.'
 }
 
 function updateTestInfo() {
@@ -440,22 +492,49 @@ function updateSectionAvailability() {
   }
 }
 
+// ── GRE Verbal Reasoning: two sections, the second one adaptive ────────────
+// The real measure is 12 questions in 18 minutes followed by 15 in 23, and the
+// difficulty of the second section is chosen from how the first one went. We
+// run the same shape: section 1 is graded the moment it is submitted, and its
+// raw score picks the tier section 2 is generated at.
+let greDetail = []          // graded detail from sections already submitted
+let marked = {}             // question index -> true, reset per section
+
+const isGREVerbal = () => selectedTest === 'GRE' && selectedSection === 'reading'
+
+// ETS does not publish its tiers or thresholds, so these are ours: two thirds
+// and one third of the 12 questions in section 1.
+function nextDifficulty(detail) {
+  const gradable = detail.filter(d => d.is_correct !== null)
+  if (!gradable.length) return 'average'
+  const pct = gradable.filter(d => d.is_correct).length / gradable.length
+  return pct >= 0.67 ? 'harder' : pct <= 0.34 ? 'easier' : 'average'
+}
+
+async function fetchTest(extra) {
+  const res = await fetch(GENERATE_TEST_FN, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'Authorization': 'Bearer ' + sbSession?.access_token
+    },
+    body: JSON.stringify({ testType: selectedTest, section: selectedSection, ...(extra || {}) })
+  })
+  if (!res.ok) throw new Error('Could not generate test. Check your connection and try again.')
+  const data = await res.json()
+  if (data.error) throw new Error(data.error)
+  return data
+}
+
 async function startTest() {
   showScreen('loading')
-  document.getElementById('loading-text').textContent = `Generating your ${selectedTest} ${selectedSection} test…`
+  document.getElementById('loading-text').textContent = isGREVerbal()
+    ? 'Building Section 1 of your Verbal Reasoning test…'
+    : `Generating your ${selectedTest} ${selectedSection} test…`
 
+  greDetail = []
   try {
-    const res = await fetch(GENERATE_TEST_FN, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'Authorization': 'Bearer ' + sbSession?.access_token
-      },
-      body: JSON.stringify({ testType: selectedTest, section: selectedSection })
-    })
-    if (!res.ok) throw new Error('Could not generate test. Check your connection and try again.')
-    testData = await res.json()
-    if (testData.error) throw new Error(testData.error)
+    testData = await fetchTest(isGREVerbal() ? { sectionNumber: 1, difficulty: 'average' } : null)
     setupTest()
   } catch(e) {
     alert(e.message)
@@ -479,6 +558,23 @@ function isUsableQuestion(q) {
     // a single-letter option can be a real Portuguese answer (a, à, e, o).
     if (opts.every((o, i) => new RegExp('^' + L[i] + '[).:]?$', 'i').test(o))) return false
   }
+  // A Text Completion item is only answerable if every blank offers the number
+  // of choices the real exam offers and its key points at one of them.
+  if (q.type === 'text_completion') {
+    const blanks = Array.isArray(q.blanks) ? q.blanks : []
+    if (blanks.length < 1 || blanks.length > 3) return false
+    const wanted = blanks.length === 1 ? 5 : 3
+    return blanks.every(b => {
+      const opts = (b?.options || []).map(o => String(o ?? '').trim())
+      return opts.length === wanted && opts.every(Boolean) && Number(b?.correct) >= 1 && Number(b?.correct) <= wanted
+    })
+  }
+  // Select-in-passage arrives pre-split by the generator with the answer as an
+  // index into that split, so both have to be present or the click is ungradable.
+  if (q.type === 'select_in_passage') {
+    const sents = Array.isArray(q.sentences) ? q.sentences : []
+    return sents.length > 1 && Number.isInteger(q.correct) && q.correct >= 0 && q.correct < sents.length
+  }
   return true
 }
 
@@ -501,7 +597,7 @@ function setupTest() {
   // Per-test state, not per-session: without this reset a second listening test
   // in the same sitting inherits "no more plays" from the first one and the
   // student can never hear the audio.
-  playsLeft = {}; window._trackScripts = {}
+  playsLeft = {}; window._trackScripts = {}; marked = {}
 
   const dropped = sanitiseTestData()
   if (dropped) {
@@ -510,7 +606,12 @@ function setupTest() {
   if (!getQuestions().length) { alert('That test came back empty. Please generate it again.'); showScreen('setup'); return }
 
   document.getElementById('test-type-label').textContent = selectedTest
-  document.getElementById('test-section-label').textContent = selectedSection.charAt(0).toUpperCase() + selectedSection.slice(1)
+  document.getElementById('test-section-label').innerHTML =
+    (isGREVerbal() ? 'Verbal Reasoning' : selectedSection.charAt(0).toUpperCase() + selectedSection.slice(1)) +
+    (isGREVerbal() && testData.section_number ? `<span class="section-pill">Section ${testData.section_number} of 2</span>` : '')
+  // Mark and Review are GRE behaviours; the other papers in this portal are
+  // short enough that a flag list would be clutter rather than a tool.
+  document.getElementById('nav-tools').style.display = isGREVerbal() ? 'flex' : 'none'
 
   const mins = testData.duration_minutes || 20
   totalTime = mins * 60
@@ -521,15 +622,24 @@ function setupTest() {
   renderQuestion()
 }
 
+// The clock is painted immediately as well as on every tick. Without the first
+// paint the element keeps whatever it last showed for a full second — which on
+// the GRE means Section 2 opening with Section 1's remaining time on screen.
+function paintTimer() {
+  const t = document.getElementById('timer')
+  if (!t) return
+  const m = Math.floor(Math.max(timeLeft, 0) / 60).toString().padStart(2,'0')
+  const s = (Math.max(timeLeft, 0) % 60).toString().padStart(2,'0')
+  t.textContent = `${m}:${s}`
+  t.classList.toggle('warning', timeLeft < 120)
+}
+
 function startTimer() {
   clearInterval(timerInterval)
+  paintTimer()
   timerInterval = setInterval(() => {
     timeLeft--
-    const t = document.getElementById('timer')
-    const m = Math.floor(timeLeft / 60).toString().padStart(2,'0')
-    const s = (timeLeft % 60).toString().padStart(2,'0')
-    t.textContent = `${m}:${s}`
-    t.classList.toggle('warning', timeLeft < 120)
+    paintTimer()
     if (timeLeft <= 0) { clearInterval(timerInterval); submitTest() }
   }, 1000)
 }
@@ -559,6 +669,13 @@ function renderQuestion() {
   const isLast = currentQ === total - 1
   document.getElementById('next-btn').style.display = isLast ? 'none' : 'inline-block'
   document.getElementById('submit-btn').style.display = isLast ? 'inline-block' : 'none'
+  if (isGREVerbal()) {
+    document.getElementById('submit-btn').textContent =
+      testData.has_next_section ? 'Finish Section 1 →' : 'Submit test →'
+    const mb = document.getElementById('mark-btn')
+    mb.classList.toggle('on', !!marked[currentQ])
+    mb.textContent = marked[currentQ] ? '★ Marked' : '☆ Mark'
+  }
 
   const content = document.getElementById('test-content')
 
@@ -602,17 +719,59 @@ function renderPassages(passages) {
 
 function renderReadingQ(q, container) {
   const passages = getPassages()
-  const showPassage = currentQ === 0 && passages.length
-  const label = passages.length > 1 ? 'Show the texts again ↓' : 'Show the text again ↓'
+
+  // A question that names its passage shows that passage, open, every time it
+  // is on screen — which is what sitting the real thing is like. Only papers
+  // whose questions are not pinned to a text fall back to the old behaviour of
+  // showing everything once and then collapsing it.
+  const pinned = q.passage_ref
+    ? passages.filter(p => String(p.label || '').trim().toLowerCase() === String(q.passage_ref).trim().toLowerCase())
+    : []
+
+  let passageHtml = ''
+  if (q.type === 'select_in_passage') {
+    passageHtml = renderClickablePassage(q, pinned[0] || passages[0])
+  } else if (pinned.length) {
+    passageHtml = renderPassages(pinned)
+  } else {
+    const showAll = currentQ === 0 && passages.length
+    const label = passages.length > 1 ? 'Show the texts again ↓' : 'Show the text again ↓'
+    passageHtml = showAll
+      ? renderPassages(passages)
+      : (passages.length
+          ? `<details style="margin-bottom:1rem"><summary style="font-size:.82rem;color:var(--muted);cursor:pointer">${label}</summary><div style="margin-top:.75rem">${renderPassages(passages)}</div></details>`
+          : '')
+  }
+
   container.innerHTML = `
-    ${showPassage ? renderPassages(passages) : ''}
-    ${!showPassage && passages.length ? `<details style="margin-bottom:1rem"><summary style="font-size:.82rem;color:var(--muted);cursor:pointer">${label}</summary><div style="margin-top:.75rem">${renderPassages(passages)}</div></details>` : ''}
+    ${passageHtml}
     <div class="question-block">
       <div class="q-num">Question ${currentQ + 1}</div>
+      ${q.instruction ? `<div class="exam-directions">${esc(q.instruction)}</div>` : ''}
       <div class="q-text">${esc(q.question)}</div>
       ${renderOptions(q)}
     </div>
   `
+}
+
+// Select-in-passage: the answer is a sentence, so the passage itself is the
+// answer sheet. The sentences were split by the generator and shipped with the
+// question, so what is clickable here is exactly what the key was written
+// against — no second splitter to disagree with the first.
+function renderClickablePassage(q, passage) {
+  const sentences = Array.isArray(q.sentences) ? q.sentences : []
+  const picked = answers[currentQ]
+  return `<div class="passage-set"><div class="passage-card">
+    ${passage && passage.label ? `<div class="passage-label">${esc(passage.label)}</div>` : ''}
+    <div class="passage-text">${sentences.map((sent, i) =>
+      `<span class="sip-sentence${picked === i ? ' picked' : ''}" onclick="pickSentence(${i})">${esc(sent)}</span>`
+    ).join(' ')}</div>
+  </div></div>`
+}
+
+function pickSentence(i) {
+  answers[currentQ] = i
+  renderQuestion()
 }
 
 function renderOptions(q) {
@@ -638,6 +797,13 @@ function renderOptions(q) {
   }
   if (q.type === 'multi_select') {
     const saved = Array.isArray(answers[currentQ]) ? answers[currentQ] : []
+    // Two different exam questions share this widget. Sentence Equivalence
+    // tells you to pick exactly two. Reading Comprehension select-all-that-
+    // apply deliberately does NOT tell you how many are right, so saying
+    // "select two" there would hand over the answer.
+    const hint = Number(q.select_count) === 2
+      ? 'Select exactly two answers. There is no credit for a partly correct answer.'
+      : 'One, two or all three may be correct. There is no credit for a partly correct answer.'
     return `<div class="options">
       ${(q.options || []).map((opt, i) => {
         const letter = String.fromCharCode(65 + i)
@@ -648,7 +814,34 @@ function renderOptions(q) {
         </div>`
       }).join('')}
     </div>
-    <div style="font-size:.78rem;color:var(--muted);margin-top:.5rem;font-style:italic">Select two answers.</div>`
+    <div style="font-size:.78rem;color:var(--muted);margin-top:.5rem;font-style:italic">${hint}</div>`
+  }
+  // Text Completion. Each blank is its own column of choices — five for a
+  // single blank, three each for a two- or three-blank item — and the whole
+  // item is right or wrong together.
+  if (q.type === 'text_completion') {
+    const saved = Array.isArray(answers[currentQ]) ? answers[currentQ] : []
+    const blanks = q.blanks || []
+    return blanks.map((b, bi) => `
+      <div class="tc-blank">
+        <div class="tc-blank-label">${blanks.length > 1 ? `Blank (${b.label || ['i','ii','iii'][bi]})` : 'Select one'}</div>
+        <div class="options">
+          ${(b.options || []).map((opt, i) => {
+            const isSel = Number(saved[bi]) === i + 1
+            return `<div class="option${isSel ? ' selected' : ''}" onclick="pickBlank(${bi}, ${i + 1})">
+              <div class="option-letter">${String.fromCharCode(65 + i)}</div>
+              <div class="option-text">${esc(opt)}</div>
+            </div>`
+          }).join('')}
+        </div>
+      </div>`).join('') +
+      `<div style="font-size:.78rem;color:var(--muted);margin-top:.5rem;font-style:italic">Every blank must be filled. There is no credit for a partly correct answer.</div>`
+  }
+  if (q.type === 'select_in_passage') {
+    const picked = answers[currentQ]
+    return `<div style="font-size:.82rem;color:var(--muted);font-style:italic">${
+      Number.isInteger(picked) ? 'Sentence selected — click another to change it.' : 'Click a sentence in the passage above.'
+    }</div>`
   }
   if (q.type === 'gap_fill') {
     return `<input type="text" class="short-input" style="min-height:auto" id="gap-ans-${currentQ}"
@@ -662,6 +855,13 @@ function selectAnswer(val, el) {
   answers[currentQ] = val
   el.closest('.options, .tf-options')?.querySelectorAll('.option, .tf-btn').forEach(o => o.classList.remove('selected'))
   el.classList.add('selected')
+}
+
+function pickBlank(blankIndex, optionIndex) {
+  const current = Array.isArray(answers[currentQ]) ? [...answers[currentQ]] : []
+  current[blankIndex] = optionIndex
+  answers[currentQ] = current
+  renderQuestion()
 }
 
 function toggleMultiSelect(letter, el) {
@@ -742,12 +942,19 @@ function renderWritingQ(q, container) {
         ${esc(q.prompt)}
         ${q.prompt_en ? `<div class="writing-prompt-en">→ ${esc(q.prompt_en)}</div>` : ''}
       </div>
-      ${!isRewrite ? `
+      ${!isRewrite && !testData.no_word_limit ? `
         <div style="font-size:.78rem;color:var(--muted);margin-bottom:.5rem;font-family:ui-monospace,monospace">
           Word count: ${q.word_count_min}–${q.word_count_max} words
         </div>
       ` : ''}
-      <textarea class="writing-area" id="writing-${currentQ}" style="${isRewrite ? 'min-height:60px' : ''}"
+      ${testData.no_word_limit ? `
+        <div class="exam-directions">
+          There is no word limit and no target length. ETS sets none for this task and its scoring rubric
+          has no length criterion — you are marked on analysis, development, organisation and control of language.
+          No spellchecker, exactly as on the day.
+        </div>
+      ` : ''}
+      <textarea class="writing-area" id="writing-${currentQ}" ${testData.no_word_limit ? 'spellcheck="false"' : ''} style="${isRewrite ? 'min-height:60px' : ''}"
         placeholder="${isRewrite ? 'Write the rewritten sentence…' : `Write your answer here in ${selectedTest === 'IELTS' || selectedTest === 'GRE' ? 'English' : 'Portuguese'}…`}"
         oninput="saveWriting(${currentQ}, this)"
       >${answers[currentQ] || ''}</textarea>
@@ -768,7 +975,9 @@ function updateWordCount(idx) {
   const count = el.value.trim().split(/\s+/).filter(Boolean).length
   const task = getQuestions()[idx]
   wc.textContent = count + ' words'
-  wc.className = 'word-count ' + (count >= (task?.word_count_min || 60) ? 'ok' : 'low')
+  // With no official target there is nothing to be "low" against, so the
+  // counter stays neutral rather than nagging toward an invented number.
+  wc.className = 'word-count ' + (testData.no_word_limit ? 'ok' : (count >= (task?.word_count_min || 60) ? 'ok' : 'low'))
 }
 
 let activeRecording = null, mediaRecorder = null
@@ -874,6 +1083,43 @@ function toggleRecording(idx, maxSeconds) {
   }, maxSeconds * 1000)
 }
 
+function toggleMark() {
+  marked[currentQ] = !marked[currentQ]
+  renderQuestion()
+}
+
+function isAnswered(q, i) {
+  const a = answers[i]
+  if (a === undefined || a === null) return false
+  if (Array.isArray(a)) {
+    if (q.type === 'text_completion') {
+      const n = (q.blanks || []).length
+      return a.filter(v => v !== undefined && v !== null).length === n
+    }
+    return a.length > 0
+  }
+  if (typeof a === 'string') return a.trim() !== ''
+  return true
+}
+
+function openReview() {
+  const questions = getQuestions()
+  const unanswered = questions.filter((q, i) => !isAnswered(q, i)).length
+  document.getElementById('review-title').textContent =
+    isGREVerbal() && testData.section_number ? `Review — Section ${testData.section_number}` : 'Review your answers'
+  document.getElementById('review-sub').textContent = unanswered
+    ? `${unanswered} question${unanswered === 1 ? '' : 's'} still unanswered. Nothing is deducted for a wrong answer, so it is always worth choosing something.`
+    : 'Every question has an answer. You can still change any of them until the section is submitted.'
+  document.getElementById('review-submit').textContent =
+    isGREVerbal() && testData.has_next_section ? 'Finish Section 1 →' : 'Submit →'
+  document.getElementById('review-grid').innerHTML = questions.map((q, i) =>
+    `<div class="review-cell${isAnswered(q, i) ? ' answered' : ''}${marked[i] ? ' flagged' : ''}" onclick="jumpTo(${i})">${i + 1}</div>`
+  ).join('')
+  document.getElementById('review-overlay').classList.add('open')
+}
+function closeReview() { document.getElementById('review-overlay').classList.remove('open') }
+function jumpTo(i) { currentQ = i; closeReview(); renderQuestion() }
+
 function prevQ() { if (currentQ > 0) { currentQ--; renderQuestion() } }
 function nextQ() {
   const questions = getQuestions()
@@ -881,6 +1127,33 @@ function nextQ() {
 }
 
 async function submitTest() {
+  clearInterval(timerInterval)
+
+  // A GRE Verbal section closes for good when it is submitted, and the second
+  // section's difficulty is chosen from how the first one went. So grade
+  // section 1 here, bank it, and generate section 2 against that result —
+  // the student never sees a score in between, exactly as on the day.
+  if (isGREVerbal() && testData.has_next_section) {
+    const sectionDetail = buildReviewDetail()
+    greDetail = greDetail.concat(sectionDetail)
+    const tier = nextDifficulty(sectionDetail)
+    showScreen('loading')
+    document.getElementById('loading-text').textContent = 'Section 1 complete. Building Section 2…'
+    try {
+      testData = await fetchTest({ sectionNumber: 2, difficulty: tier })
+      setupTest()
+    } catch(e) {
+      alert('Section 2 could not be generated: ' + e.message + '\nYour Section 1 answers have been kept — showing those results.')
+      testData.has_next_section = false
+      await finishTest(greDetail)
+    }
+    return
+  }
+
+  await finishTest(null)
+}
+
+async function finishTest(bankedDetail) {
   clearInterval(timerInterval)
   showScreen('loading')
   document.getElementById('loading-text').textContent = 'Evaluating your answers…'
@@ -890,19 +1163,38 @@ async function submitTest() {
 
   try {
     if (selectedSection === 'reading' || selectedSection === 'listening') {
-      detail = buildReviewDetail()
+      detail = bankedDetail || greDetail.concat(buildReviewDetail())
       score = scoreFromDetail(detail)
       const gradable = detail.filter(d => d.is_correct !== null)
       breakdown = {
         'Correct': `${gradable.filter(d => d.is_correct).length}/${gradable.length}`,
         'Score': Math.round(score) + '%',
       }
+      // GRE reports where the marks went by question category, which is the
+      // only breakdown that tells a student what to practise next.
+      if (selectedTest === 'GRE') {
+        const named = { RC: 'Reading Comp', TC: 'Text Completion', SE: 'Sentence Equiv' }
+        Object.keys(named).forEach(k => {
+          const set = gradable.filter(d => d.gre_kind === k)
+          if (set.length) breakdown[named[k]] = `${set.filter(d => d.is_correct).length}/${set.length}`
+        })
+      }
     } else if (selectedSection === 'writing') {
-      score = await scoreWriting()
-      // Word count is all this can honestly measure without a marker in the
-      // loop — labelling it "Vocabulary"/"Grammar" implied a judgement the app
-      // never made, and a student could hit 100 by padding to the word count.
-      breakdown = { 'Length target': Math.round(score) + '%' }
+      if (testData.no_word_limit) {
+        // ETS publishes no length requirement for the Issue task and its rubric
+        // contains no length criterion, so there is nothing here this app can
+        // honestly score. Report the essay's size as a fact and leave the
+        // judgement to Cédric.
+        const wc = String(answers[0] || '').trim().split(/\s+/).filter(Boolean).length
+        score = 0
+        breakdown = { 'Words written': wc, 'Scored by': 'Cédric' }
+      } else {
+        score = await scoreWriting()
+        // Word count is all this can honestly measure without a marker in the
+        // loop — labelling it "Vocabulary"/"Grammar" implied a judgement the app
+        // never made, and a student could hit 100 by padding to the word count.
+        breakdown = { 'Length target': Math.round(score) + '%' }
+      }
     } else if (selectedSection === 'speaking') {
       const result = await scoreSpeaking()
       score = result.overall_score || 0
@@ -928,6 +1220,17 @@ async function submitTest() {
 }
 
 function isAnswerCorrect(q, studentAnswer) {
+  // Text Completion is all-or-nothing on the real exam: three blanks right out
+  // of three, or the item scores zero. Two out of three is not two thirds.
+  if (q.type === 'text_completion') {
+    const picked = Array.isArray(studentAnswer) ? studentAnswer : []
+    const blanks = q.blanks || []
+    if (picked.length !== blanks.length) return false
+    return blanks.every((b, i) => Number(picked[i]) === Number(b.correct))
+  }
+  if (q.type === 'select_in_passage') {
+    return Number.isInteger(studentAnswer) && studentAnswer === q.correct
+  }
   if (q.type === 'multi_select') {
     const picked = Array.isArray(studentAnswer) ? studentAnswer : []
     const correct = Array.isArray(q.correct) ? q.correct : []
@@ -971,15 +1274,24 @@ function gapFillVerdict(q, studentAnswer) {
 function buildReviewDetail() {
   const questions = getQuestions()
   return questions.map((q, i) => {
-    const isGradable = q.type !== 'short' && q.correct !== undefined && q.correct !== null
+    const isGradable = q.type !== 'short' && (
+      q.type === 'text_completion'
+        ? Array.isArray(q.blanks) && q.blanks.length > 0
+        : (q.correct !== undefined && q.correct !== null))
     const studentAnswer = answers[i] !== undefined ? answers[i] : null
     const isCorrect = isGradable ? isAnswerCorrect(q, studentAnswer) : null
     return {
       question: q.question || '',
       type: q.type || null,
+      gre_kind: q.gre_kind || null,
+      section_number: testData.section_number || null,
       options: q.options || null,
+      blanks: q.blanks || null,
+      sentences: q.sentences || null,
       student_answer: studentAnswer,
-      correct_answer: isGradable ? q.correct : null,
+      correct_answer: !isGradable ? null
+        : q.type === 'text_completion' ? (q.blanks || []).map(b => b.correct)
+        : q.correct,
       is_correct: isCorrect,
       accent_slip: q.type === 'gap_fill' && gapFillVerdict(q, studentAnswer) === 'accents',
       explanation: q.explanation || null
@@ -1069,9 +1381,15 @@ function resultVerdict(score) {
     return { band: `≈ Band ${band}`, title: 'Estimated from a short practice set' }
   }
 
-  // GRE Verbal is a 130-170 scaled score built from a full-length adaptive
-  // test. Inventing one from 7 questions would be fiction, so report accuracy.
+  // GRE Verbal reports 130-170, but ETS publishes no raw-to-scaled table and
+  // says there cannot be one: the conversion is equated per edition and per
+  // adaptive path. So report the raw count, which is exactly what ETS says the
+  // raw score is — the number of questions answered correctly — and refuse to
+  // invent the scaled number.
   if (selectedTest === 'GRE') {
+    if (selectedSection === 'writing') {
+      return { band: 'Not machine-scored', title: 'The Issue essay is marked by Cédric against the 0–6 rubric' }
+    }
     return {
       band: `${s}% correct`,
       title: s >= 80 ? 'Strong verbal accuracy' : s >= 60 ? 'Solid, keep drilling' : 'Worth more practice',
@@ -1188,6 +1506,20 @@ function formatAnswerDisplay(d, val) {
     }).join(', ')
   }
   if (d.type === 'true_false') return (val === true || val === 'true') ? 'True' : 'False'
+  if (d.type === 'text_completion' && d.blanks) {
+    // val is a 1-based option index per blank, so show the words the student
+    // actually chose — a row of bare numbers tells them nothing on review.
+    const picks = Array.isArray(val) ? val : []
+    return d.blanks.map((b, i) => {
+      const chosen = (b.options || [])[Number(picks[i]) - 1]
+      const label = d.blanks.length > 1 ? `(${b.label || ['i','ii','iii'][i]}) ` : ''
+      return label + (chosen || '—')
+    }).join(' · ')
+  }
+  if (d.type === 'select_in_passage' && d.sentences) {
+    const sent = d.sentences[Number(val)]
+    return sent ? `"${sent}"` : String(val)
+  }
   return String(val)
 }
 
