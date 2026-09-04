@@ -436,6 +436,22 @@ function vocabTypeClass(type) {
 // (trabalhador/trabalhadora), so they are listed out rather than inflected.
 const INVARIABLE_ADJECTIVES = new Set(['melhor', 'pior', 'maior', 'menor'])
 
+// Adjectives in -ão split three ways and cannot be derived: descriptive ones
+// take -ona (brincalhão/brincalhona), nationalities and a few others take -ã
+// (alemão/alemã, são/sã), and a handful take -oa. Anything ending in -ão that
+// is not listed here shows its single stored form rather than a guess.
+const IRREGULAR_ADJECTIVE_PAIRS = {
+  'brincalhão': 'brincalhona',
+  'comilão': 'comilona',
+  'chorão': 'chorona',
+  'respondão': 'respondona',
+  'trapalhão': 'trapalhona',
+  'alemão': 'alemã',
+  'cristão': 'cristã',
+  'são': 'sã',
+  'vilão': 'vilã',
+}
+
 function adjectivePair(term, gender) {
   const t = (term || '').trim()
   if (!t || /\s/.test(t)) return null
@@ -443,6 +459,15 @@ function adjectivePair(term, gender) {
   if (!gender) return null
   if (INVARIABLE_ADJECTIVES.has(t.toLowerCase()) || /ior$/i.test(t)) return null
   const fem = (gender || '').toLowerCase().startsWith('f')
+  const low = t.toLowerCase()
+  // Look the word up in both directions before trying any suffix rule.
+  if (IRREGULAR_ADJECTIVE_PAIRS[low]) {
+    return { display: t + '/' + IRREGULAR_ADJECTIVE_PAIRS[low], genderLabel: 'masculine/feminine' }
+  }
+  const masc = Object.keys(IRREGULAR_ADJECTIVE_PAIRS).find(k => IRREGULAR_ADJECTIVE_PAIRS[k] === low)
+  if (masc) return { display: t + '/' + masc, genderLabel: 'feminine/masculine' }
+  // Unlisted -ão / -ona: no reliable rule, so show the stored form alone.
+  if (/\u00e3o$/i.test(t) || /ona$/i.test(t)) return null
   let other = null
   if (fem) {
     if (/osa$/i.test(t)) other = t.replace(/osa$/i, 'oso')
