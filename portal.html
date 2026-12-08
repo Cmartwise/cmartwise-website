@@ -94,7 +94,7 @@ const sb = supabase.createClient(SUPABASE_URL, SUPABASE_ANON)
 
 // Redirect if already logged in
 sb.auth.getSession().then(({ data: { session } }) => {
-  if (session) window.location.href = '/portal-dashboard.html'
+  if (session) window.location.href = '/portal-home.html'
 })
 
 function showMsg(id, text, type) {
@@ -116,7 +116,7 @@ async function handleLogin(e) {
       : error.message, 'error')
     btn.disabled = false; btn.textContent = 'Sign in'
   } else {
-    window.location.href = '/portal-dashboard.html'
+    window.location.href = '/portal-home.html'
   }
 }
 

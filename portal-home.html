@@ -163,7 +163,7 @@ h2.sec{font-family:'Quicksand';font-weight:700;font-size:22px;color:#3A332C;marg
 <div class="container" id="main">
 
   <div class="preview" id="preview" style="display:none">
-    <span><b>Preview</b> · only you can see this page until it is switched on for students.</span>
+    <span><b>Coach mode</b> · you are seeing a student's dashboard exactly as they see it.</span>
     <label>Viewing as <select id="student-pick" onchange="pickStudent(this.value)"></select></label>
   </div>
 
@@ -273,7 +273,7 @@ h2.sec{font-family:'Quicksand';font-weight:700;font-size:22px;color:#3A332C;marg
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 <script>
 // Switch to true to open this page to students (and point the Dashboard links here).
-const LIVE_FOR_STUDENTS = false
+const LIVE_FOR_STUDENTS = true
 
 const SUPABASE_URL  = 'https://zsgnggtwfxyqzvrnlaqg.supabase.co'
 const SUPABASE_ANON = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InpzZ25nZ3R3Znh5cXp2cm5sYXFnIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODEwOTYzMzIsImV4cCI6MjA5NjY3MjMzMn0.7iclLaCjyejXHmCcWAJvRJTICrCGt7ks5LieRY0Z9aM'

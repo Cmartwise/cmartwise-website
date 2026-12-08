@@ -182,7 +182,7 @@ async function handleReset(e) {
     btn.textContent = type === 'invite' ? 'Activate account & enter portal' : 'Set password & enter portal'
   } else {
     showMsg('Password set! Taking you to your portal…', 'success')
-    setTimeout(() => { window.location.href = '/portal-dashboard.html' }, 1500)
+    setTimeout(() => { window.location.href = '/portal-home.html' }, 1500)
   }
 }
 </script>

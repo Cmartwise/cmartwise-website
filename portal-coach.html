@@ -53,8 +53,7 @@ tr.row:hover td{background:#FFFBF5}
 <nav>
   <span class="title">Coach view</span>
   <span class="spacer"></span>
-  <a href="/portal-home.html">New dashboard (preview)</a>
-  <a href="/portal-dashboard.html">Dashboard</a>
+  <a href="/portal-home.html">Student dashboard</a>
   <a href="/portal-admin.html">Admin</a>
 </nav>
 
@@ -93,7 +92,7 @@ async function init() {
   const { data: { session } } = await sb.auth.getSession()
   if (!session) { window.location.href = '/portal.html'; return }
   const { data: me } = await sb.from('profiles').select('role').eq('id', session.user.id).single()
-  if (me?.role !== 'admin') { window.location.href = '/portal-dashboard.html'; return }
+  if (me?.role !== 'admin') { window.location.href = '/portal-home.html'; return }
 
   const { data: students } = await sb.from('profiles').select('id,full_name,email').eq('role', 'student').order('full_name')
   const results = await Promise.all((students || []).map(async s => {
