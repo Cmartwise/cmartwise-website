@@ -201,6 +201,7 @@ details.vocab-cat .vocab-grid{margin-top:.75rem}
     <a href="/portal-notes.html" class="active">Coaching Notes</a>
     <a href="/portal-resources.html">Documents &amp; Links</a>
     <a href="/portal-tests.html">Practice Tests</a>
+    <a href="/portal-resources.html#translator" id="nav-translator">Spoken Language Translator</a>
   </div>
   <button class="nav-logout" onclick="logout()">Sign out</button>
 </nav>
@@ -700,6 +701,22 @@ function showNote(id) {
     </div>
   `
   loadExercisesForNote(id)
+  recordNoteOpened(note)
+}
+
+// Points system: remember that the student opened this note. Once per note
+// per visit to the page; Cédric's own clicks (admin) are not recorded.
+const openedThisVisit = new Set()
+async function recordNoteOpened(note) {
+  if (isAdmin || !currentUser || openedThisVisit.has(note.id)) return
+  openedThisVisit.add(note.id)
+  const { error } = await sb.from('activity_events').insert({
+    student_id: currentUser.id,
+    kind: 'note_opened',
+    note_id: note.id,
+    lesson_date: note.session_date || null
+  })
+  if (error) console.warn('Could not save note visit:', error.message)
 }
 
 let currentExercises = []

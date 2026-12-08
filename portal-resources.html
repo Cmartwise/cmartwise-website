@@ -189,8 +189,9 @@ nav{position:sticky;top:0;z-index:100;display:flex;align-items:center;gap:20px;p
   <div class="nav-links">
     <a href="/portal-dashboard.html">Dashboard</a>
     <a href="/portal-notes.html">Coaching Notes</a>
-    <a href="/portal-resources.html" class="active">Documents &amp; Links</a>
+    <a href="/portal-resources.html" class="active" id="nav-resources">Documents &amp; Links</a>
     <a href="/portal-tests.html">Practice Tests</a>
+    <a href="/portal-resources.html#translator" id="nav-translator">Spoken Language Translator</a>
   </div>
   <button class="nav-logout" onclick="logout()">Sign out</button>
 </nav>
@@ -449,6 +450,8 @@ function showTab(tab) {
   document.getElementById('resources-tab').style.display = tab === 'resources' ? 'block' : 'none'
   document.getElementById('translator-tab').style.display = tab === 'translator' ? 'block' : 'none'
   document.querySelectorAll('.tab').forEach((t,i) => t.classList.toggle('active', (tab==='resources'&&i===0)||(tab==='translator'&&i===1)))
+  document.getElementById('nav-resources').classList.toggle('active', tab==='resources')
+  document.getElementById('nav-translator').classList.toggle('active', tab==='translator')
 }
 
 // ── TRANSLATOR ─
@@ -657,6 +660,7 @@ if (window.location.hash === '#translator') {
 } else {
   showTab('resources')
 }
+window.addEventListener('hashchange', () => showTab(window.location.hash === '#translator' ? 'translator' : 'resources'))
 </script>
 </body>
 </html>

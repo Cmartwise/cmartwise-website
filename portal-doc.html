@@ -73,6 +73,39 @@ const sb = supabase.createClient(SUPABASE_URL, SUPABASE_ANON)
 
 let current = null
 
+// Flash sprints report each finished round to this page (see the postMessage
+// in the sprint engine's finish()). We save it for the points system. Only
+// messages from the document frame on this page are accepted, and empty
+// rounds (nothing answered) are ignored.
+const num = (v, max) => (Number.isFinite(+v) ? Math.max(0, Math.min(+v, max)) : 0)
+window.addEventListener('message', async (e) => {
+  const frame = document.getElementById('frame')
+  if (!current || !frame || e.source !== frame.contentWindow) return
+  const d = e.data
+  if (!d || d.cmw !== 'sprint_round' || !(d.seen > 0)) return
+  const { data: { session } } = await sb.auth.getSession()
+  if (!session) return
+  const detail = {
+    deck: String(d.deck || '').slice(0, 20),
+    duration: num(d.duration, 600),
+    score: num(d.score, 1000),
+    seen: num(d.seen, 1000),
+    best_streak: num(d.best, 1000),
+    deck_size: num(d.size, 1000),
+    clear_round: !!d.clear,
+    cleared: !!d.cleared,
+    missed: Array.isArray(d.missed) ? d.missed.slice(0, 100).map(q => String(q).slice(0, 300)) : []
+  }
+  const { error } = await sb.from('activity_events').insert({
+    student_id: session.user.id,
+    kind: 'sprint_round',
+    resource_id: current.id,
+    lesson_date: current.lesson_date || null,
+    detail
+  })
+  if (error) console.warn('Could not save sprint round:', error.message)
+})
+
 function showState(icon, msg) {
   document.getElementById('state').style.display = 'flex'
   document.getElementById('state').innerHTML = `<div class="big">${icon}</div><div>${msg}</div>`
