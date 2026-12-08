@@ -1,0 +1,466 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Quicksand:wght@500;600;700&family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<meta name="robots" content="noindex,nofollow">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>My Dashboard — Cmartwise Portal</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'DM Sans',sans-serif;background:#FBF3E7;min-height:100vh;color:#3A332C}
+a{color:#C15B37;text-decoration:none}
+a:hover{color:#9C4527}
+.cw-blob{border-radius:58% 42% 61% 39% / 47% 45% 55% 53%}
+.cw-card{background:#fff;border-radius:16px;box-shadow:0 4px 16px rgba(58,51,44,.08)}
+
+/* NAV (same as the other portal pages) */
+nav{position:sticky;top:0;z-index:100;display:flex;align-items:center;gap:20px;padding:18px 40px;background:rgba(251,243,231,.94);backdrop-filter:blur(10px);flex-wrap:wrap}
+.logo-wrap{display:flex;align-items:center;gap:10px}
+.logo-mark{position:relative;width:36px;height:31px}
+.logo-col{display:flex;flex-direction:column}
+.logo-name{font-family:'Quicksand';font-weight:700;font-size:15px;color:#3A332C;line-height:1.2}
+.logo-sub{font:600 9px 'DM Sans';letter-spacing:.1em;text-transform:uppercase;color:#2F8FA6}
+.nav-spacer{flex:1}
+.nav-links{display:flex;align-items:center;gap:24px;flex-wrap:wrap}
+.nav-links a{font:600 13px 'DM Sans';color:#3A332C}
+.nav-links a.active{font-weight:700;color:#D9724C}
+.nav-user{font:500 13px 'DM Sans';color:#5A5147;margin-right:6px}
+.nav-admin{font:600 12px 'DM Sans';color:#fff;background:#D9724C;padding:6px 14px;border-radius:100px;margin-right:6px}
+.nav-logout{font:600 13px 'DM Sans';color:#5A5147;background:#F5E3CB;padding:9px 16px;border-radius:100px;border:none;cursor:pointer;font-family:'DM Sans',sans-serif}
+.nav-logout:hover{background:#F0E4CE}
+
+#loading{display:flex;align-items:center;justify-content:center;min-height:60vh;color:#5A5147;font-size:.95rem;text-align:center;padding:1rem}
+.container{max-width:1160px;margin:0 auto;padding:16px 40px 60px;display:none;flex-direction:column;gap:26px}
+
+.preview{display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px;background:#3A332C;color:#FBF3E7;border-radius:12px;padding:12px 18px;font-size:14px}
+.preview b{color:#F0A97D}
+.preview select{font:600 14px 'DM Sans';padding:6px 10px;border-radius:8px;border:none}
+
+h2.sec{font-family:'Quicksand';font-weight:700;font-size:22px;color:#3A332C;margin-bottom:12px}
+.label{font:700 11px 'DM Sans';letter-spacing:.12em;text-transform:uppercase;color:#2F8FA6}
+
+/* TOP ROW */
+.top{display:flex;flex-wrap:wrap;gap:20px;align-items:stretch}
+.hero{flex:999 1 480px;min-width:0;background:#3A332C;color:#FBF3E7;border-radius:16px;padding:26px 28px;display:flex;flex-direction:column;gap:12px}
+.hero h1{font-family:'Quicksand';font-weight:700;font-size:32px;color:#fff}
+.hero p{font-size:16px;line-height:1.5;color:#F5E9D8}
+.hero p b{color:#fff}
+.btn-row{display:flex;flex-wrap:wrap;gap:10px;margin-top:4px}
+.btn{display:inline-block;font:700 14px 'DM Sans';padding:11px 18px;border-radius:100px;background:#D9724C;color:#fff}
+.btn:hover{background:#C15B37;color:#fff}
+.btn.ghost{background:transparent;border:2px solid #F5E9D8;color:#fff;padding:9px 16px}
+.points{flex:1 1 320px;min-width:0;padding:22px 24px;display:flex;flex-direction:column;gap:10px;border:2px solid #3A332C}
+.points .big{font-family:'Quicksand';font-weight:700;font-size:48px;line-height:1;color:#3A332C}
+.points .big small{font:700 15px 'DM Sans';color:#5A5147;margin-left:6px}
+.lvl-row{display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap}
+.lvl{font-family:'Quicksand';font-weight:700;font-size:20px}
+.lvl-next{font-size:13px;color:#5A5147}
+.bar{height:12px;background:#F0E4CE;border-radius:100px;overflow:hidden}
+.bar i{display:block;height:100%;background:linear-gradient(90deg,#F0A97D,#D9724C);border-radius:100px}
+.chips{display:flex;gap:8px;flex-wrap:wrap}
+.chip{font:700 13px 'DM Sans';background:#F5E3CB;padding:5px 12px;border-radius:100px}
+
+/* WEEK + TOOLS */
+.grid-auto{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:14px}
+.task{display:flex;gap:12px;align-items:flex-start;padding:16px 18px;color:#3A332C}
+.task:hover{box-shadow:0 8px 24px rgba(58,51,44,.12);color:#3A332C}
+.task .n{flex:none;width:32px;height:32px;border-radius:50%;background:#FBF3E7;border:2px solid #D9724C;display:flex;align-items:center;justify-content:center;font-weight:700}
+.task .n.done{background:#2F8FA6;border-color:#2F8FA6;color:#fff}
+.task b{display:block;font-size:15px}
+.task span{display:block;font-size:13px;color:#5A5147;line-height:1.4;margin-top:2px}
+.task em{display:block;font-style:normal;font:700 12px 'DM Sans';color:#C15B37;margin-top:4px}
+.tool{display:flex;flex-direction:column;gap:6px;padding:18px;color:#3A332C}
+.tool:hover{box-shadow:0 8px 24px rgba(58,51,44,.12);color:#3A332C}
+.tool .ic{width:36px;height:36px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:17px}
+.tool b{font-family:'Quicksand';font-size:16px}
+.tool span{font-size:13px;color:#5A5147;line-height:1.45}
+.tool em{font-style:normal;font:700 12px 'DM Sans';color:#C15B37}
+
+/* MAIN SPLIT */
+.split{display:flex;flex-wrap:wrap;gap:22px;align-items:flex-start}
+.main{flex:999 1 560px;min-width:0;display:flex;flex-direction:column;gap:22px}
+.side{flex:1 1 300px;min-width:0;display:flex;flex-direction:column;gap:18px}
+.panel{padding:20px 22px}
+.panel-head{display:flex;justify-content:space-between;align-items:baseline;flex-wrap:wrap;gap:6px;margin-bottom:12px}
+.panel-head h2{font-family:'Quicksand';font-weight:700;font-size:22px}
+.panel-head span{font-size:13px;color:#5A5147}
+.tiles{display:flex;flex-wrap:wrap;gap:8px}
+.tile{display:flex;flex-direction:column;align-items:center;gap:3px;width:60px}
+.tile span{font:700 11px 'DM Sans';color:#5A5147}
+.legend{display:flex;flex-wrap:wrap;gap:14px;font-size:13px;color:#5A5147;margin-top:12px}
+.legend b{color:#3A332C}
+
+.lesson{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;padding:12px 16px;border-radius:12px;background:#fff;box-shadow:0 2px 10px rgba(58,51,44,.06)}
+.lesson .d{flex:none;width:58px;font:700 14px 'DM Sans';color:#C15B37}
+.lesson .t{flex:1 1 200px;min-width:0;font-weight:600;font-size:15px}
+.lesson .acts{display:flex;gap:6px;flex-wrap:wrap}
+.lesson .acts a{font:700 13px 'DM Sans';padding:6px 11px;border-radius:8px;background:#FBF3E7;border:1px solid #F0E4CE;color:#3A332C}
+.lesson .acts a:hover{border-color:#D9724C}
+.lesson .acts .none{font-size:12px;color:#5A5147;padding:6px 2px}
+.pill{flex:none;width:92px;text-align:center;font:700 12px 'DM Sans';padding:5px 8px;border-radius:100px}
+.pill.new{background:#FCE9DC;color:#8A3B1E}
+.pill.played{background:#E4F0F2;color:#1F6676}
+.pill.mastered{background:#2F8FA6;color:#fff}
+.pts{flex:none;width:76px;text-align:right;font:700 13px 'DM Sans';color:#5A5147}
+.lesson-list{display:flex;flex-direction:column;gap:8px}
+.more{align-self:flex-start;font:700 13px 'DM Sans';background:none;border:none;color:#C15B37;cursor:pointer;padding:6px 0}
+
+.review{background:#F5E3CB;border-radius:16px;padding:20px 22px;display:flex;flex-direction:column;gap:10px}
+.review h3,.side h3{font-family:'Quicksand';font-weight:700;font-size:20px}
+.review .count{font-family:'Quicksand';font-weight:700;font-size:28px}
+.review ul{list-style:none;display:flex;flex-direction:column;gap:6px;font-size:13px}
+.review li{background:#fff;border-radius:8px;padding:7px 10px}
+.ladder{display:flex;flex-direction:column;gap:6px;margin-top:10px}
+.ladder div{display:flex;justify-content:space-between;gap:8px;padding:7px 11px;border-radius:8px;font-size:14px;background:#FBF3E7}
+.ladder div.done{background:#F0E4CE}
+.ladder div.cur{background:#D9724C;color:#fff;font-weight:700}
+.badges{display:flex;flex-direction:column;gap:10px;margin-top:10px}
+.badge{display:flex;gap:10px;align-items:center}
+.badge .m{flex:none;width:36px;height:36px;border-radius:50%;border:2px solid #D9724C;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:14px;background:#FBF3E7}
+.badge.got .m{background:#3A332C;border-color:#3A332C;color:#fff}
+.badge.not{opacity:.7}
+.badge b{display:block;font-size:14px}
+.badge span{font-size:12px;color:#5A5147}
+.rules{display:flex;flex-direction:column;margin-top:8px}
+.rules div{display:flex;justify-content:space-between;gap:10px;font-size:13px;padding:6px 0;border-bottom:1px solid #F0E4CE}
+.rules b{flex:none;color:#C15B37}
+
+@media(max-width:760px){
+  .nav-links{display:none}
+  nav{padding:14px 18px}
+  .container{padding:12px 16px 40px}
+}
+</style>
+</head>
+<body>
+
+<nav>
+  <a href="/" class="logo-wrap">
+    <div class="logo-mark">
+      <div class="cw-blob" style="position:absolute;inset:0;background:linear-gradient(135deg,#F0A97D,#D9724C)"></div>
+      <div style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-family:'Quicksand';font-weight:700;font-size:13px;color:#FBF3E7">CW</div>
+    </div>
+    <div class="logo-col"><span class="logo-name">Cmartwise</span><span class="logo-sub">Student Portal</span></div>
+  </a>
+  <div class="nav-spacer"></div>
+  <div class="nav-links">
+    <a href="/portal-home.html" class="active">Dashboard</a>
+    <a href="/portal-notes.html">Coaching Notes</a>
+    <a href="/portal-resources.html">Documents &amp; Links</a>
+    <a href="/portal-tests.html">Practice Tests</a>
+    <a href="/portal-resources.html#translator">Spoken Language Translator</a>
+  </div>
+  <span class="nav-user" id="nav-user-name"></span>
+  <a href="/portal-coach.html" class="nav-admin" id="admin-link" style="display:none">Coach view</a>
+  <button class="nav-logout" onclick="logout()">Sign out</button>
+</nav>
+
+<div id="loading">Loading your dashboard…</div>
+
+<div class="container" id="main">
+
+  <div class="preview" id="preview" style="display:none">
+    <span><b>Preview</b> · only you can see this page until it is switched on for students.</span>
+    <label>Viewing as <select id="student-pick" onchange="pickStudent(this.value)"></select></label>
+  </div>
+
+  <div class="top">
+    <section class="hero">
+      <span class="label" style="color:#F0A97D">Português Europeu</span>
+      <h1>Olá, <span id="first-name"></span></h1>
+      <p id="hero-line"></p>
+      <div class="btn-row" id="hero-btns"></div>
+    </section>
+    <section class="cw-card points" aria-label="Os teus pontos">
+      <span class="label">Os teus pontos</span>
+      <div class="big"><span id="total">0</span><small>pontos</small></div>
+      <div class="lvl-row"><span class="lvl" id="level"></span><span class="lvl-next" id="level-next"></span></div>
+      <div class="bar" role="img" id="level-bar-wrap"><i id="level-bar" style="width:0%"></i></div>
+      <div class="chips" id="chips"></div>
+    </section>
+  </div>
+
+  <section>
+    <h2 class="sec">Esta semana</h2>
+    <div class="grid-auto" id="week"></div>
+  </section>
+
+  <section>
+    <h2 class="sec">As tuas ferramentas</h2>
+    <div class="grid-auto">
+      <a class="cw-card tool" href="/portal-resources.html#translator">
+        <div class="ic" style="background:#E4F0F2">🌐</div>
+        <b>Tradutor</b>
+        <span>The Spoken Language Translator: translate between English, Portuguese and more.</span>
+        <em>Open the translator →</em>
+      </a>
+      <a class="cw-card tool" href="/portal-notes.html">
+        <div class="ic" style="background:#F5E3CB">📚</div>
+        <b>O meu vocabulário</b>
+        <span>Every word from your lessons, in the My Vocabulary tab of Coaching Notes.</span>
+        <em>See my words →</em>
+      </a>
+      <a class="cw-card tool" href="/portal-tests.html">
+        <div class="ic" style="background:#F5E3CB">🎯</div>
+        <b>Testes de prática</b>
+        <span>Timed practice tests in exam format, with feedback.</span>
+        <em>Take a test →</em>
+      </a>
+      <a class="cw-card tool" href="https://tidycal.com/cmartwise/student-session" target="_blank" rel="noopener">
+        <div class="ic" style="background:#FCE9DC">📅</div>
+        <b>Marcar aula</b>
+        <span>Book your next session with Cédric.</span>
+        <em>Book a session →</em>
+      </a>
+    </div>
+  </section>
+
+  <div class="split">
+    <div class="main">
+      <section class="cw-card panel">
+        <div class="panel-head"><h2>O teu painel de azulejos</h2><span id="tile-count"></span></div>
+        <div class="tiles" id="tiles"></div>
+        <div class="legend">
+          <span><b>Glazed</b> = lesson mastered</span>
+          <span><b>Line drawing</b> = practice started</span>
+          <span><b>Outline</b> = not started yet</span>
+        </div>
+      </section>
+
+      <section>
+        <h2 class="sec">As tuas lições</h2>
+        <div class="lesson-list" id="lessons"></div>
+        <button class="more" id="more-btn" style="display:none" onclick="showAllLessons()">Show all lessons ↓</button>
+      </section>
+    </div>
+
+    <aside class="side">
+      <section class="review">
+        <h3>Para rever</h3>
+        <div><span class="count" id="review-count">0</span> <span id="review-label">items you missed in your sprints.</span></div>
+        <ul id="review-list"></ul>
+        <div id="review-btn"></div>
+      </section>
+
+      <section class="cw-card panel">
+        <h3>O caminho</h3>
+        <div class="ladder" id="ladder"></div>
+      </section>
+
+      <section class="cw-card panel">
+        <h3>Marcos</h3>
+        <div class="badges" id="badges"></div>
+      </section>
+
+      <section class="cw-card panel">
+        <h3>Como ganhar pontos</h3>
+        <div class="rules">
+          <div><span>Every lesson, whatever kind, is worth</span><b>up to 100</b></div>
+          <div><span>Attend the lesson</span><b>+20</b></div>
+          <div><span>Read the note</span><b>+10</b></div>
+          <div><span>Do the practice (sprint, word deck, exercises)</span><b>up to +50</b></div>
+          <div><span>Master it (90%+ on every deck)</span><b>+20</b></div>
+          <div><span>Review pile and practice days</span><b>up to +30 a week</b></div>
+        </div>
+      </section>
+    </aside>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+<script>
+// Switch to true to open this page to students (and point the Dashboard links here).
+const LIVE_FOR_STUDENTS = false
+
+const SUPABASE_URL  = 'https://zsgnggtwfxyqzvrnlaqg.supabase.co'
+const SUPABASE_ANON = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InpzZ25nZ3R3Znh5cXp2cm5sYXFnIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODEwOTYzMzIsImV4cCI6MjA5NjY3MjMzMn0.7iclLaCjyejXHmCcWAJvRJTICrCGt7ks5LieRY0Z9aM'
+const sb = supabase.createClient(SUPABASE_URL, SUPABASE_ANON)
+
+const LEVELS = [['Turista',0],['Recém-chegado',150],['Vizinho',800],['Freguês',1600],['Residente',3000],['Da casa',5000],['Algarvio de gema',8000]]
+const MONTHS = ['Jan','Fev','Mar','Abr','Mai','Jun','Jul','Ago','Set','Out','Nov','Dez']
+let allLessons = []
+
+async function logout() { await sb.auth.signOut(); window.location.href = '/portal.html' }
+
+function esc(s) { return String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;') }
+function fmt(n) { return Math.round(n || 0).toLocaleString('pt-PT') }
+function shortDate(iso) { const [y, m, d] = String(iso).split('-'); return (+d) + ' ' + MONTHS[(+m) - 1] }
+// "Flash Sprint December 4 - Os pirilampos e a Mona Lisa" → "Os pirilampos e a Mona Lisa"
+function sprintSubject(title) { const i = String(title || '').indexOf(' - '); return i > -1 ? title.slice(i + 3) : title }
+function lessonTitle(l) { return (l.sprints && l.sprints.length) ? sprintSubject(l.sprints[0].title) : (l.title || 'Lesson') }
+function practiceLink(l) {
+  if (l.sprints && l.sprints.length) return '/portal-doc.html?id=' + encodeURIComponent(l.sprints[0].id)
+  if (l.word_deck) return '/portal-deck.html?note=' + encodeURIComponent(l.note_ids[0])
+  return null
+}
+
+async function init() {
+  const { data: { session } } = await sb.auth.getSession()
+  if (!session) { window.location.href = '/portal.html'; return }
+  const { data: me } = await sb.from('profiles').select('*').eq('id', session.user.id).single()
+  const isAdmin = me?.role === 'admin'
+  document.getElementById('nav-user-name').textContent = me?.full_name || session.user.email
+
+  if (!isAdmin && !LIVE_FOR_STUDENTS) { window.location.href = '/portal-dashboard.html'; return }
+
+  if (isAdmin) {
+    document.getElementById('admin-link').style.display = 'inline'
+    const { data: students } = await sb.from('profiles').select('id,full_name,email').eq('role', 'student').order('full_name')
+    const pick = document.getElementById('student-pick')
+    pick.innerHTML = (students || []).map(s => `<option value="${s.id}">${esc(s.full_name || s.email)}</option>`).join('')
+    const wanted = new URLSearchParams(location.search).get('student')
+    if (wanted) pick.value = wanted
+    document.getElementById('preview').style.display = 'flex'
+    if (!pick.value) { document.getElementById('loading').textContent = 'No students yet.'; return }
+    await render(pick.value)
+  } else {
+    await render(session.user.id, me)
+  }
+}
+
+async function pickStudent(id) {
+  history.replaceState(null, '', '?student=' + id)
+  await render(id)
+}
+
+async function render(studentId, knownProfile) {
+  const profile = knownProfile || (await sb.from('profiles').select('*').eq('id', studentId).single()).data
+  const { data: p, error } = await sb.rpc('student_progress', { p_student: studentId })
+  if (error || !p) {
+    document.getElementById('loading').textContent = 'Your dashboard could not load. Please refresh the page.'
+    console.warn(error)
+    return
+  }
+
+  const name = profile?.full_name || profile?.email || ''
+  document.getElementById('first-name').textContent = name.split(' ')[0]
+  allLessons = p.lessons || []
+  const latest = allLessons[0]
+
+  // HERO
+  const next = profile?.next_session ? new Date(profile.next_session).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' }) : null
+  const hero = []
+  hero.push(next ? `Next lesson: <b>${esc(next)}</b>.` : 'Your next lesson isn\'t booked yet.')
+  if (latest) hero.push(`Latest lesson: <i>${esc(lessonTitle(latest))}</i>.`)
+  document.getElementById('hero-line').innerHTML = hero.join(' ')
+  const latestLink = latest && practiceLink(latest)
+  document.getElementById('hero-btns').innerHTML =
+    (latestLink ? `<a class="btn" href="${latestLink}">Practise the latest lesson →</a>` : '') +
+    (next ? '' : `<a class="btn ghost" href="https://tidycal.com/cmartwise/student-session" target="_blank" rel="noopener">Book your next session</a>`)
+
+  // POINTS
+  const total = +p.total || 0
+  document.getElementById('total').textContent = fmt(total)
+  document.getElementById('level').textContent = p.level
+  const floor = +p.level_floor || 0, nextFloor = p.next_floor != null ? +p.next_floor : null
+  const pct = nextFloor ? Math.max(0, Math.min(100, Math.round((total - floor) / (nextFloor - floor) * 100))) : 100
+  document.getElementById('level-bar').style.width = pct + '%'
+  document.getElementById('level-bar-wrap').setAttribute('aria-label', nextFloor ? `${pct}% of the way to ${p.next_level}` : 'Top level reached')
+  document.getElementById('level-next').innerHTML = nextFloor ? `${fmt(nextFloor - total)} pontos até <b>${esc(p.next_level)}</b>` : 'Nível máximo!'
+  const chips = []
+  if (p.streak_days > 0) chips.push(`${p.streak_days} ${p.streak_days === 1 ? 'dia' : 'dias seguidos'}`)
+  chips.push(`${p.mastered_count} ${p.mastered_count === 1 ? 'lição dominada' : 'lições dominadas'}`)
+  document.getElementById('chips').innerHTML = chips.map(c => `<span class="chip">${esc(c)}</span>`).join('')
+
+  // THIS WEEK
+  const week = []
+  if (latest) {
+    week.push({ done: latest.read, t: 'Read your latest note', s: shortDate(latest.date) + ' · ' + lessonTitle(latest), p: latest.read ? 'Done ✓' : '+10 pontos', href: '/portal-notes.html?note=' + latest.note_ids[0] })
+    const link = practiceLink(latest)
+    if (link) week.push({ done: latest.mastered, t: latest.sprints ? 'Play its sprint' : 'Play its word deck', s: latest.sprints ? 'All the decks, then the mixed round' : 'The words from the note, both ways', p: latest.mastered ? 'Mastered ✓' : 'up to +70 pontos', href: link })
+  }
+  const rv = p.review || []
+  week.push({ done: rv.length === 0 && p.active_days > 0, t: 'Clear your review pile', s: rv.length ? rv.length + ' items waiting' : 'Nothing waiting right now', p: '+3 each, up to 30 a week', href: reviewLink(rv) || '#review' })
+  document.getElementById('week').innerHTML = week.map((w, i) => `
+    <a class="cw-card task" href="${w.href}">
+      <span class="n ${w.done ? 'done' : ''}">${w.done ? '✓' : i + 1}</span>
+      <span><b>${esc(w.t)}</b><span>${esc(w.s)}</span><em>${esc(w.p)}</em></span>
+    </a>`).join('')
+
+  // TILES (oldest first, so the panel fills left to right)
+  const chron = allLessons.slice().reverse()
+  document.getElementById('tile-count').textContent = `One tile per lesson · ${chron.length} so far`
+  document.getElementById('tiles').innerHTML = chron.map(l => tileSvg(l)).join('')
+
+  renderLessons(false)
+
+  // REVIEW PILE
+  document.getElementById('review-count').textContent = rv.length
+  document.getElementById('review-label').textContent = rv.length === 1 ? 'item you missed in your sprints.' : 'items you missed in your sprints.'
+  document.getElementById('review-list').innerHTML = rv.slice(0, 5).map(r => `<li>${esc(r.q.replace(/\s*—\s*.*$/, ''))}</li>`).join('')
+  const rl = reviewLink(rv)
+  document.getElementById('review-btn').innerHTML = rl
+    ? `<a class="btn" href="${rl}">Go to that sprint →</a><p style="font-size:12px;color:#5A5147;margin-top:8px">Play the deck, then press <b>Repetir só os erros</b> to clear them.</p>`
+    : `<p style="font-size:13px;color:#5A5147">Missed items from your sprints will collect here.</p>`
+
+  // LADDER
+  document.getElementById('ladder').innerHTML = LEVELS.map(([n, f], i) => {
+    const cls = i === p.level_index ? 'cur' : (i < p.level_index ? 'done' : '')
+    return `<div class="${cls}"><span>${i < p.level_index ? '✓ ' : ''}${esc(n)}${i === p.level_index ? ' · estás aqui' : ''}</span><span>${fmt(f)}</span></div>`
+  }).join('')
+
+  // MILESTONES
+  const badges = [
+    { got: p.active_days >= 7, n: 'Sete dias de prática', s: p.active_days >= 7 ? 'Seven days of practice' : `${p.active_days} of 7 days` },
+    { got: p.cleared_rounds > 0, n: 'Baralho limpo', s: 'Clear a mistakes-only round' },
+    { got: p.mastered_count >= 10, n: 'Dez lições dominadas', s: `${Math.min(p.mastered_count, 10)} of 10` },
+    { got: rv.length === 0 && p.active_days > 0, n: 'Pilha vazia', s: 'Empty your review pile' }
+  ]
+  document.getElementById('badges').innerHTML = badges.map(b => `
+    <div class="badge ${b.got ? 'got' : 'not'}"><span class="m">${b.got ? '✓' : '·'}</span><span><b>${esc(b.n)}</b><span>${esc(b.s)}</span></span></div>`).join('')
+
+  document.getElementById('loading').style.display = 'none'
+  document.getElementById('main').style.display = 'flex'
+}
+
+// The sprint holding the most missed items.
+function reviewLink(rv) {
+  if (!rv.length) return null
+  const count = {}
+  rv.forEach(r => { const k = r.resource_id ? 'r:' + r.resource_id : 'n:' + r.note_id; count[k] = (count[k] || 0) + 1 })
+  const top = Object.keys(count).sort((a, b) => count[b] - count[a])[0]
+  return top.startsWith('r:') ? '/portal-doc.html?id=' + top.slice(2) : '/portal-deck.html?note=' + top.slice(2)
+}
+
+function renderLessons(all) {
+  const list = all ? allLessons : allLessons.slice(0, 12)
+  const label = { new: 'Nova', played: 'Começada', mastered: 'Dominada' }
+  document.getElementById('lessons').innerHTML = list.map(l => {
+    const pl = practiceLink(l)
+    const acts = `<a href="/portal-notes.html?note=${l.note_ids[0]}">Note</a>` +
+      (l.sprints && l.sprints.length ? l.sprints.map(s => `<a href="/portal-doc.html?id=${s.id}">Sprint</a>`).join('') : '') +
+      (!l.sprints && l.word_deck ? `<a href="${pl}">Word deck</a>` : '') +
+      (!pl ? '<span class="none">No practice yet</span>' : '')
+    return `<div class="lesson">
+      <span class="d">${shortDate(l.date)}</span>
+      <span class="t">${esc(lessonTitle(l))}</span>
+      <span class="acts">${acts}</span>
+      <span class="pill ${l.status}">${label[l.status]}</span>
+      <span class="pts">+${l.points} / ${l.has_practice ? 100 : 30}</span>
+    </div>`
+  }).join('')
+  document.getElementById('more-btn').style.display = (!all && allLessons.length > 12) ? 'inline-block' : 'none'
+}
+function showAllLessons() { renderLessons(true) }
+
+// One azulejo per lesson: outline = not started, line drawing = practice started, glazed = mastered.
+function tileSvg(l) {
+  const st = { new: { bg: '#FBF3E7', line: '#B8A993', dash: '4 3', star: 'none', c: 'none' },
+               played: { bg: '#FFFFFF', line: '#2F8FA6', dash: '0', star: 'none', c: '#FFFFFF' },
+               mastered: { bg: '#2F8FA6', line: '#FBF3E7', dash: '0', star: '#1F6676', c: '#D9724C' } }[l.status]
+  const label = shortDate(l.date) + ': ' + ({ new: 'not started', played: 'practice started', mastered: 'mastered' })[l.status]
+  return `<div class="tile"><svg viewBox="0 0 64 64" width="56" height="56" role="img" aria-label="${esc(label)}">
+    <rect x="1" y="1" width="62" height="62" rx="3" fill="${st.bg}" stroke="${st.line}" stroke-width="2" stroke-dasharray="${st.dash}"/>
+    <path d="M1 14 A13 13 0 0 0 14 1 M50 1 A13 13 0 0 0 63 14 M63 50 A13 13 0 0 0 50 63 M14 63 A13 13 0 0 0 1 50" fill="none" stroke="${st.line}" stroke-width="2"/>
+    <path d="M32 8 L39 25 L56 32 L39 39 L32 56 L25 39 L8 32 L25 25 Z" fill="${st.star}" stroke="${st.line}" stroke-width="1.6"/>
+    <circle cx="32" cy="32" r="6" fill="${st.c}" stroke="${st.line}" stroke-width="1.4"/>
+  </svg><span>${shortDate(l.date)}</span></div>`
+}
+
+init()
+</script>
+</body>
+</html>

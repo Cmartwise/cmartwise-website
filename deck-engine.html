@@ -1,0 +1,551 @@
+<!doctype html>
+<html lang="pt-PT">
+<head>
+<meta name="robots" content="noindex,nofollow">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Palavras da aula</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,700&family=IBM+Plex+Mono:wght@500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<style>
+  :root{
+    --paper:#EDF1F5;
+    --surface:#FFFFFF;
+    --surface-2:#F5F8FA;
+    --ink:#13202B;
+    --ink-soft:#57697A;
+    --line:#D3DDE6;
+    --azul:#17466E;
+    --azul-lit:#2E7BB8;
+    --azul-bg:#E5EEF6;
+    --ocre:#B57A18;
+    --ocre-bg:#F7EEDC;
+    --verde:#1F7A57;
+    --verde-bg:#E1F2EA;
+    --telha:#AE3535;
+    --telha-bg:#FAE4E2;
+    --on-azul:#FFFFFF;
+    --shadow:0 1px 0 rgba(19,32,43,.05), 0 10px 30px -18px rgba(19,32,43,.45);
+    --r:10px;
+  }
+  @media (prefers-color-scheme: dark){
+    :root:not([data-theme="light"]){
+      --paper:#0E161D;
+      --surface:#161F28;
+      --surface-2:#1C2732;
+      --ink:#E7EEF4;
+      --ink-soft:#93A5B4;
+      --line:#2A3945;
+      --azul:#7FB8E4;
+      --azul-lit:#A9D2F0;
+      --azul-bg:#152430;
+      --ocre:#E0AC50;
+      --ocre-bg:#2A2418;
+      --verde:#5CBE93;
+      --verde-bg:#152A23;
+      --telha:#E48A81;
+      --telha-bg:#2C1A1A;
+      --on-azul:#0E161D;
+      --shadow:0 1px 0 rgba(0,0,0,.3), 0 14px 34px -20px rgba(0,0,0,.9);
+    }
+  }
+  :root[data-theme="dark"]{
+    --paper:#0E161D;
+    --surface:#161F28;
+    --surface-2:#1C2732;
+    --ink:#E7EEF4;
+    --ink-soft:#93A5B4;
+    --line:#2A3945;
+    --azul:#7FB8E4;
+    --azul-lit:#A9D2F0;
+    --azul-bg:#152430;
+    --ocre:#E0AC50;
+    --ocre-bg:#2A2418;
+    --verde:#5CBE93;
+    --verde-bg:#152A23;
+    --telha:#E48A81;
+    --telha-bg:#2C1A1A;
+    --on-azul:#0E161D;
+    --shadow:0 1px 0 rgba(0,0,0,.3), 0 14px 34px -20px rgba(0,0,0,.9);
+  }
+
+  *{box-sizing:border-box}
+  body{
+    margin:0;
+    background:var(--paper);
+    color:var(--ink);
+    font-family:"IBM Plex Sans", system-ui, -apple-system, Segoe UI, sans-serif;
+    font-size:16px;
+    line-height:1.55;
+    -webkit-font-smoothing:antialiased;
+  }
+  .wrap{max-width:760px;margin:0 auto;padding:28px 20px 64px}
+
+  .band{height:14px;border-radius:var(--r) var(--r) 0 0;
+    background-color:var(--azul);
+    background-image:
+      radial-gradient(circle at 7px 7px, var(--surface) 2.6px, transparent 2.8px),
+      radial-gradient(circle at 0 0, var(--surface) 1.6px, transparent 1.8px),
+      radial-gradient(circle at 14px 14px, var(--surface) 1.6px, transparent 1.8px);
+    background-size:14px 14px;
+    opacity:.9;
+  }
+
+  header.masthead{margin:0 0 22px}
+  h1{
+    font-family:Fraunces, Georgia, serif;
+    font-weight:700;
+    font-size:clamp(30px,5.2vw,44px);
+    line-height:1.02;
+    letter-spacing:-.015em;
+    margin:0;
+    text-wrap:balance;
+  }
+  h1 .lit{color:var(--azul)}
+  .kicker{
+    font-family:"IBM Plex Mono",ui-monospace,monospace;
+    font-size:11px;letter-spacing:.14em;text-transform:uppercase;
+    color:var(--ink-soft);margin:0 0 8px
+  }
+  .sub{margin:8px 0 0;color:var(--ink-soft);max-width:58ch}
+
+  .card{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--shadow)}
+  .pad{padding:22px}
+
+  .decks{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));margin:0 0 18px}
+  .deck{
+    display:flex;flex-direction:column;gap:4px;text-align:left;cursor:pointer;
+    background:var(--surface);border:1px solid var(--line);border-left:3px solid var(--azul);
+    border-radius:var(--r);padding:14px 15px;color:inherit;font:inherit;
+    transition:border-color .12s ease, background .12s ease;
+  }
+  .deck:hover{background:var(--surface-2)}
+  .deck[aria-pressed="true"]{border-color:var(--azul);background:var(--surface-2);box-shadow:inset 0 0 0 1px var(--azul)}
+  .deck .nm{font-weight:600}
+  .deck .ds{font-size:13.5px;color:var(--ink-soft);line-height:1.4}
+  .deck .ct{font-family:"IBM Plex Mono",monospace;font-size:11px;letter-spacing:.08em;color:var(--azul);text-transform:uppercase}
+
+  .row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+  .seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:var(--surface)}
+  .seg button{
+    font:inherit;font-size:14px;padding:7px 13px;background:transparent;color:var(--ink-soft);
+    border:0;border-right:1px solid var(--line);cursor:pointer
+  }
+  .seg button:last-child{border-right:0}
+  .seg button[aria-pressed="true"]{background:var(--azul);color:var(--on-azul);font-weight:600}
+  .lbl{font-family:"IBM Plex Mono",monospace;font-size:11px;letter-spacing:.13em;text-transform:uppercase;color:var(--ink-soft)}
+
+  .go{
+    font:inherit;font-weight:600;font-size:16px;cursor:pointer;
+    background:var(--azul);color:var(--on-azul);border:0;border-radius:8px;padding:12px 24px;
+  }
+  .go:hover{filter:brightness(1.08)}
+  .ghost{
+    font:inherit;font-size:14.5px;cursor:pointer;background:transparent;color:var(--ink);
+    border:1px solid var(--line);border-radius:8px;padding:10px 16px
+  }
+  .ghost:hover{background:var(--surface-2)}
+  button:focus-visible,.deck:focus-visible{outline:2px solid var(--ocre);outline-offset:2px}
+
+  .cheat{margin-top:20px;padding-top:18px;border-top:1px dashed var(--line);display:grid;grid-template-columns:1fr 1fr;gap:14px}
+  @media (max-width:560px){ .cheat{grid-template-columns:1fr} }
+  .col{padding:14px 15px;border-radius:8px}
+  .col.imp{background:var(--azul-bg)}
+  .col.pfs{background:var(--ocre-bg)}
+  .col h3{margin:0 0 2px;font-family:Fraunces,Georgia,serif;font-size:22px;font-weight:700}
+  .col.imp h3{color:var(--azul)}
+  .col.pfs h3{color:var(--ocre)}
+  .col .tit{font-family:"IBM Plex Mono",monospace;font-size:10.5px;letter-spacing:.12em;text-transform:uppercase;color:var(--ink-soft);display:block;margin-bottom:8px}
+  .col ul{margin:0;padding-left:17px;font-size:14px;line-height:1.5}
+  .col ul li{margin-bottom:2px}
+  .col .conj{margin:10px 0 0;font-family:"IBM Plex Mono",monospace;font-size:12.5px;color:var(--ink-soft);border-top:1px solid var(--line);padding-top:8px}
+
+  .hud{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:12px 18px;border-bottom:1px solid var(--line)}
+  .clock{font-family:"IBM Plex Mono",monospace;font-variant-numeric:tabular-nums;font-size:26px;font-weight:600;letter-spacing:-.02em}
+  .clock.low{color:var(--telha)}
+  .stats{display:flex;gap:18px}
+  .stat{text-align:right}
+  .stat b{display:block;font-family:"IBM Plex Mono",monospace;font-variant-numeric:tabular-nums;font-size:19px;font-weight:600;line-height:1.1}
+  .stat span{font-family:"IBM Plex Mono",monospace;font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:var(--ink-soft)}
+  .stat.hot b{color:var(--ocre)}
+  .bar{height:4px;background:var(--line)}
+  .bar i{display:block;height:100%;background:var(--azul);width:100%;transition:width .95s linear}
+  @media (prefers-reduced-motion: reduce){ .bar i{transition:none} }
+
+  .prompt{padding:34px 24px 26px;text-align:center;min-height:140px;display:flex;flex-direction:column;justify-content:center;gap:10px}
+  .prompt .q{font-family:Fraunces,Georgia,serif;font-size:clamp(21px,4.2vw,29px);line-height:1.34;margin:0;text-wrap:balance}
+  .blank{display:inline-block;min-width:2.4em;border-bottom:3px solid var(--ocre);vertical-align:baseline}
+  .cue{background:var(--ocre-bg);box-shadow:0 0 0 3px var(--ocre-bg);border-radius:2px}
+  .hint{margin:0;font-size:13.5px;color:var(--ink-soft)}
+
+  .opts{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;padding:0 18px 18px}
+  @media (max-width:520px){ .opts{grid-template-columns:1fr} }
+  .opt{
+    position:relative;font:inherit;font-size:19px;font-weight:500;cursor:pointer;
+    background:var(--surface-2);color:var(--ink);border:1px solid var(--line);border-radius:8px;
+    padding:15px 14px 15px 42px;text-align:left;
+    transition:background .1s ease,border-color .1s ease;
+  }
+  .opt:hover:not(:disabled){border-color:var(--azul)}
+  .opt:disabled{cursor:default}
+  .opt .k{
+    position:absolute;left:12px;top:50%;transform:translateY(-50%);
+    font-family:"IBM Plex Mono",monospace;font-size:11px;color:var(--ink-soft);
+    border:1px solid var(--line);border-radius:4px;width:19px;height:19px;line-height:17px;text-align:center
+  }
+  .opt.good{background:var(--verde-bg);border-color:var(--verde);color:var(--verde);font-weight:600}
+  .opt.bad{background:var(--telha-bg);border-color:var(--telha);color:var(--telha);font-weight:600}
+  .note{
+    margin:0 18px 18px;padding:12px 14px;border-left:3px solid var(--ocre);background:var(--surface-2);
+    border-radius:0 8px 8px 0;font-size:14.5px;color:var(--ink)
+  }
+  .note b{color:var(--ocre)}
+
+  .score{display:grid;grid-template-columns:repeat(4,1fr);gap:1px;background:var(--line);border-radius:var(--r) var(--r) 0 0;overflow:hidden}
+  .score div{background:var(--surface);padding:16px 12px;text-align:center}
+  .score b{display:block;font-family:"IBM Plex Mono",monospace;font-variant-numeric:tabular-nums;font-size:26px;line-height:1.1;font-weight:600}
+  .score span{font-family:"IBM Plex Mono",monospace;font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:var(--ink-soft)}
+  .score .pb b{color:var(--ocre)}
+  h2{font-family:Fraunces,Georgia,serif;font-size:21px;margin:0 0 4px;font-weight:700}
+  .miss{list-style:none;margin:12px 0 0;padding:0;display:grid;gap:10px}
+  .miss li{border:1px solid var(--line);border-left:3px solid var(--telha);border-radius:0 8px 8px 0;padding:12px 14px;background:var(--surface-2)}
+  .miss .s{font-family:Fraunces,Georgia,serif;font-size:18px;line-height:1.35}
+  .miss .s em{font-style:normal;color:var(--verde);font-weight:700;border-bottom:2px solid var(--verde)}
+  .miss .r{font-size:13.5px;color:var(--ink-soft);margin-top:5px}
+  .clean{padding:18px;text-align:center;color:var(--verde);font-family:Fraunces,Georgia,serif;font-size:20px}
+
+  footer{margin-top:26px;font-size:13px;color:var(--ink-soft);border-top:1px solid var(--line);padding-top:14px}
+  footer b{color:var(--ink);font-weight:600}
+  [hidden]{display:none !important}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="masthead">
+    <p class="kicker">CmartWise · Palavras da aula · __DATE__</p>
+    <h1>__TITLE__</h1>
+    <p class="sub">The words and phrases from this lesson's note, in sixty-second rounds: one deck each way, plus the two mixed. Keys <b>1–4</b> or mouse.</p>
+  </header>
+
+  <section id="start" class="card">
+    <div class="band"></div>
+    <div class="pad">
+      <p class="lbl" style="margin:0 0 10px">Escolhe o baralho</p>
+      <div class="decks" id="deckList"></div>
+
+      <div class="row" style="margin-bottom:16px">
+        <span class="lbl">Tempo</span>
+        <div class="seg" id="timeSeg">
+          <button type="button" data-t="60" aria-pressed="true">60s</button>
+          <button type="button" data-t="90" aria-pressed="false">90s</button>
+          <button type="button" data-t="0" aria-pressed="false">Treino</button>
+        </div>
+      </div>
+
+      <div class="row">
+        <button class="go" id="startBtn" type="button">Começar sprint</button>
+        <span class="lbl" id="pbLine"></span>
+      </div>
+
+    </div>
+  </section>
+
+  <section id="run" class="card" hidden>
+    <div class="hud">
+      <div class="clock" id="clock">60</div>
+      <div class="stats">
+        <div class="stat"><b id="sScore">0</b><span>Acertos</span></div>
+        <div class="stat hot"><b id="sStreak">0</b><span>Série</span></div>
+        <div class="stat"><b id="sSeen">0</b><span>Feitos</span></div>
+      </div>
+    </div>
+    <div class="bar"><i id="barFill"></i></div>
+    <div class="prompt">
+      <p class="q" id="qText"></p>
+      <p class="hint" id="qHint"></p>
+    </div>
+    <div class="opts" id="opts"></div>
+    <p class="note" id="feedback" hidden></p>
+  </section>
+
+  <section id="result" class="card" hidden>
+    <div class="score">
+      <div><b id="rScore">0</b><span>Acertos</span></div>
+      <div><b id="rAcc">0%</b><span>Precisão</span></div>
+      <div><b id="rStreak">0</b><span>Melhor série</span></div>
+      <div class="pb"><b id="rPb">0</b><span>Recorde</span></div>
+    </div>
+    <div class="pad">
+      <h2 id="rTitle">Para rever</h2>
+      <p class="hint" id="rDeck" style="margin:0"></p>
+      <ul class="miss" id="missList"></ul>
+      <div class="row" style="margin-top:20px">
+        <button class="go" id="againBtn" type="button">Outra vez</button>
+        <button class="ghost" id="fixBtn" type="button" hidden>Repetir só os erros</button>
+        <button class="ghost" id="backBtn" type="button">Mudar baralho</button>
+      </div>
+    </div>
+  </section>
+
+  
+</div>
+<script>
+(function(){
+  "use strict";
+
+  var DECKS = /*__DECKS__*/[];
+
+  DECKS.push({
+    key:"mix", nm:"Sprint misto", ds:"Os dois baralhos juntos e por ordem aleatória.",
+    items:DECKS.reduce(function(acc,d){return acc.concat(d.items);},[])
+  });
+
+  var $ = function(id){ return document.getElementById(id); };
+  var deckKey = DECKS[0].key, duration = 60, pool = [], queue = [], cur = null, curOpts = [], curA = 0;
+  var timeLeft = 60, timer = null, locked = false, curOk = [], clearMode = false, cleared = false;
+  var score = 0, seen = 0, streak = 0, best = 0, missed = [], onlyMissed = null;
+
+  function shuffle(a){
+    var r = a.slice();
+    for(var i=r.length-1;i>0;i--){ var j=Math.floor(Math.random()*(i+1)); var t=r[i]; r[i]=r[j]; r[j]=t; }
+    return r;
+  }
+  function deck(k){ for(var i=0;i<DECKS.length;i++){ if(DECKS[i].key===k) return DECKS[i]; } return DECKS[0]; }
+  function ok(it){ return Object.prototype.toString.call(it.a) === "[object Array]" ? it.a : [it.a]; }
+  function main(it){ return ok(it)[0]; }
+  function store(k,v){ try{ if(v===undefined) return localStorage.getItem(k); localStorage.setItem(k,v); }catch(e){} return null; }
+  function pbKey(){ return "__PREFIX__:"+deckKey+":"+duration; }
+  function pb(){ var v = store(pbKey()); return v ? parseInt(v,10)||0 : 0; }
+
+  function render(target, text, fill, fillClass){
+    target.innerHTML = "";
+    var chunks = text.split("___");
+    chunks.forEach(function(chunk, ci){
+      if(ci > 0){
+        if(fill){
+          var em = document.createElement("em");
+          if(fillClass) em.className = fillClass;
+          em.textContent = fill;
+          target.appendChild(em);
+        } else {
+          var bl = document.createElement("span");
+          bl.className = "blank";
+          bl.innerHTML = "&nbsp;";
+          target.appendChild(bl);
+        }
+      }
+      var re = /\[([^\]]+)\]/g, last = 0, m;
+      while((m = re.exec(chunk)) !== null){
+        if(m.index > last) target.appendChild(document.createTextNode(chunk.slice(last, m.index)));
+        var cue = document.createElement("span");
+        cue.className = "cue";
+        cue.textContent = m[1];
+        target.appendChild(cue);
+        last = m.index + m[0].length;
+      }
+      if(last < chunk.length) target.appendChild(document.createTextNode(chunk.slice(last)));
+    });
+  }
+  function plain(text, fill){
+    return text.replace("___", fill).replace(/[\[\]]/g, "");
+  }
+
+  var deckList = $("deckList");
+  DECKS.forEach(function(d){
+    var b = document.createElement("button");
+    b.type = "button";
+    b.className = "deck";
+    b.setAttribute("aria-pressed", d.key===deckKey ? "true" : "false");
+    b.dataset.k = d.key;
+    b.innerHTML = '<span class="nm"></span><span class="ds"></span><span class="ct"></span>';
+    b.querySelector(".nm").textContent = d.nm;
+    b.querySelector(".ds").textContent = d.ds;
+    b.querySelector(".ct").textContent = d.items.length + " frases";
+    b.addEventListener("click", function(){
+      deckKey = d.key;
+      Array.prototype.forEach.call(deckList.children, function(c){
+        c.setAttribute("aria-pressed", c.dataset.k===deckKey ? "true":"false");
+      });
+      paintPb();
+    });
+    deckList.appendChild(b);
+  });
+
+  $("timeSeg").addEventListener("click", function(e){
+    var b = e.target.closest("button"); if(!b) return;
+    duration = parseInt(b.dataset.t,10);
+    Array.prototype.forEach.call(this.children, function(c){
+      c.setAttribute("aria-pressed", c===b ? "true":"false");
+    });
+    paintPb();
+  });
+
+  function paintPb(){
+    var p = pb();
+    $("pbLine").textContent = p ? ("Recorde neste baralho: " + p) : "";
+  }
+  function paintSeen(){ $("sSeen").textContent = clearMode ? pool.length : seen; }
+  paintPb();
+
+  function show(which){
+    ["start","run","result"].forEach(function(id){ $(id).hidden = (id !== which); });
+  }
+
+  function begin(items, clear){
+    clearMode = !!clear;
+    cleared = false;
+    pool = items.slice();
+    queue = shuffle(pool);
+    score = 0; seen = 0; streak = 0; best = 0; missed = []; locked = false;
+    timeLeft = duration || 0;
+    $("sScore").textContent = "0"; $("sStreak").textContent = "0";
+    document.querySelector(".stats .stat:last-child span").textContent = clearMode ? "Faltam" : "Feitos";
+    paintSeen();
+    $("clock").textContent = duration ? duration : "∞";
+    $("clock").classList.remove("low");
+    $("barFill").style.width = "100%";
+    show("run");
+    next();
+    if(timer) clearInterval(timer);
+    if(duration) timer = setInterval(tick, 1000);
+  }
+
+  function tick(){
+    timeLeft--;
+    $("clock").textContent = timeLeft;
+    $("barFill").style.width = Math.max(0,(timeLeft/duration)*100) + "%";
+    if(timeLeft <= 10) $("clock").classList.add("low");
+    if(timeLeft <= 0) finish();
+  }
+
+  function next(){
+    if(!queue.length){
+      if(clearMode && !pool.length){ cleared = true; finish(); return; }
+      queue = shuffle(pool);
+    }
+    cur = queue.shift();
+    locked = false;
+    $("feedback").hidden = true;
+    render($("qText"), cur.q, null, null);
+    $("qHint").textContent = "";
+
+    var idx = shuffle(cur.opts.map(function(_, i){ return i; }));
+    curOpts = idx.map(function(j){ return cur.opts[j]; });
+    curA = idx.indexOf(main(cur));
+    curOk = ok(cur).map(function(j){ return idx.indexOf(j); });
+
+    var box = $("opts");
+    box.innerHTML = "";
+    curOpts.forEach(function(o, i){
+      var b = document.createElement("button");
+      b.type = "button"; b.className = "opt"; b.dataset.i = i;
+      var k = document.createElement("span"); k.className = "k"; k.textContent = String(i+1);
+      b.appendChild(k);
+      b.appendChild(document.createTextNode(o));
+      b.addEventListener("click", function(){ answer(i); });
+      box.appendChild(b);
+    });
+  }
+
+  function answer(i){
+    if(locked || !cur) return;
+    locked = true;
+    seen++;
+    var btns = $("opts").querySelectorAll(".opt");
+    Array.prototype.forEach.call(btns, function(b){ b.disabled = true; });
+    curOk.forEach(function(j){ if(btns[j]) btns[j].classList.add("good"); });
+
+    if(curOk.indexOf(i) !== -1){
+      if(clearMode){
+        var pi = pool.indexOf(cur); if(pi !== -1) pool.splice(pi, 1);
+        var qi = queue.indexOf(cur); if(qi !== -1) queue.splice(qi, 1);
+      }
+      score++; streak++; if(streak>best) best = streak;
+      $("sScore").textContent = score;
+      $("sStreak").textContent = streak;
+      paintSeen();
+      setTimeout(function(){ if(!$("run").hidden) next(); }, 320);
+    } else {
+      streak = 0;
+      btns[i].classList.add("bad");
+      if(missed.indexOf(cur) === -1) missed.push(cur);
+      $("sStreak").textContent = "0";
+      paintSeen();
+      var f = $("feedback");
+      f.innerHTML = "";
+      var strong = document.createElement("b");
+      strong.textContent = plain(cur.q, cur.opts[main(cur)]) + " ";
+      f.appendChild(strong);
+      f.appendChild(document.createTextNode(cur.n));
+      f.hidden = false;
+      setTimeout(function(){ if(!$("run").hidden) next(); }, 2400);
+    }
+  }
+
+  function finish(){
+    if(timer) clearInterval(timer);
+    timer = null;
+    var acc = seen ? Math.round((score/seen)*100) : 0;
+    var record = pb();
+    if(!clearMode && score > record){ store(pbKey(), String(score)); record = score; }
+    $("rScore").textContent = score;
+    $("rAcc").textContent = acc + "%";
+    $("rStreak").textContent = best;
+    $("rPb").textContent = record;
+    try{ if(window.parent && window.parent !== window){ window.parent.postMessage({ cmw:"sprint_round", deck:deckKey, duration:duration, score:score, seen:seen, best:best, clear:(typeof clearMode !== "undefined") && !!clearMode, cleared:(typeof cleared !== "undefined") && !!cleared, size:deck(deckKey).items.length, missed:missed.map(function(m){ return m.q; }) }, "*"); } }catch(e){}
+    $("rDeck").textContent = deck(deckKey).nm + (duration ? " · " + duration + " segundos" : " · treino livre") + (clearMode ? " · repetição dos erros" : "");
+
+    var ul = $("missList");
+    ul.innerHTML = "";
+    if(!missed.length){
+      $("rTitle").textContent = cleared ? "Baralho limpo" : "Sem erros";
+      var p = document.createElement("li");
+      p.className = "clean";
+      p.style.borderLeftColor = "var(--verde)";
+      p.textContent = cleared ? "Acertaste em todas. Está limpo." : (seen ? "Tudo certo. Passa ao baralho seguinte." : "Ainda não respondeste a nada.");
+      ul.appendChild(p);
+      $("fixBtn").hidden = true;
+    } else {
+      $("rTitle").textContent = "Para rever (" + missed.length + ")";
+      missed.forEach(function(m){
+        var li = document.createElement("li");
+        var s = document.createElement("div"); s.className = "s";
+        render(s, m.q, m.opts[main(m)], null);
+        var r = document.createElement("div"); r.className = "r"; r.textContent = m.n;
+        li.appendChild(s); li.appendChild(r);
+        ul.appendChild(li);
+      });
+      $("fixBtn").hidden = false;
+    }
+    onlyMissed = missed.slice();
+    paintPb();
+    show("result");
+  }
+
+  $("startBtn").addEventListener("click", function(){ begin(deck(deckKey).items); });
+  $("againBtn").addEventListener("click", function(){ begin(deck(deckKey).items); });
+  $("fixBtn").addEventListener("click", function(){
+    if(onlyMissed && onlyMissed.length) begin(onlyMissed, true);
+  });
+  $("backBtn").addEventListener("click", function(){ show("start"); });
+
+  document.addEventListener("keydown", function(e){
+    if($("run").hidden){
+      if(e.key === "Enter"){
+        if(!$("start").hidden){ e.preventDefault(); begin(deck(deckKey).items); }
+        else if(!$("result").hidden){ e.preventDefault(); begin(deck(deckKey).items); }
+      }
+      return;
+    }
+    if(e.key === "Escape"){ finish(); return; }
+    var n = parseInt(e.key,10);
+    if(n >= 1 && n <= 4){
+      var btns = $("opts").querySelectorAll(".opt");
+      if(btns[n-1]){ e.preventDefault(); answer(n-1); }
+    }
+  });
+})();
+</script>
+</body>
+</html>

@@ -324,6 +324,10 @@ async function init() {
   document.getElementById('loading').style.display = 'none'
   document.getElementById('page-tabs').style.display = 'flex'
   document.getElementById('main-layout').style.display = 'grid'
+
+  // Deep link from the dashboard: /portal-notes.html?note=<id> opens that note.
+  const wanted = new URLSearchParams(window.location.search).get('note')
+  if (wanted) showNote(wanted)
 }
 
 function showPageTab(tab) {
@@ -772,6 +776,15 @@ function checkFillBlank(i) {
   } else {
     fb.textContent = `Close — it's "${ex.answer}"` + (ex.explanation ? ' — ' + ex.explanation : '')
     fb.className = 'ex-feedback incorrect'
+  }
+  // Points system: save the attempt (students only).
+  if (!isAdmin && currentUser && val) {
+    sb.from('activity_events').insert({
+      student_id: currentUser.id,
+      kind: 'exercise_checked',
+      note_id: ex.coaching_note_id || null,
+      detail: { exercise_id: ex.id, correct: !!(correct && val === correct) }
+    }).then(({ error }) => { if (error) console.warn('Could not save exercise:', error.message) })
   }
 }
 

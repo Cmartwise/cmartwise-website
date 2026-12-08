@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Quicksand:wght@500;600;700&family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<meta name="robots" content="noindex,nofollow">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Coach view — Cmartwise Portal</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'DM Sans',sans-serif;background:#FBF3E7;min-height:100vh;color:#3A332C}
+a{color:#C15B37;text-decoration:none}
+a:hover{color:#9C4527}
+.cw-card{background:#fff;border-radius:16px;box-shadow:0 4px 16px rgba(58,51,44,.08)}
+nav{display:flex;align-items:center;gap:20px;padding:18px 40px;flex-wrap:wrap}
+.title{font-family:'Quicksand';font-weight:700;font-size:20px}
+.spacer{flex:1}
+nav a{font:600 13px 'DM Sans';color:#3A332C}
+.container{max-width:1200px;margin:0 auto;padding:8px 40px 60px;display:flex;flex-direction:column;gap:18px}
+.intro{font-size:14px;color:#5A5147;line-height:1.55;max-width:820px}
+.intro b{color:#3A332C}
+#state{color:#5A5147;padding:2rem 0}
+.tw{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th{font:700 11px 'DM Sans';letter-spacing:.08em;text-transform:uppercase;color:#2F8FA6;text-align:left;padding:12px 12px;border-bottom:2px solid #F0E4CE;white-space:nowrap}
+td{padding:11px 12px;border-bottom:1px solid #F0E4CE;vertical-align:top}
+td.n{font-variant-numeric:tabular-nums;white-space:nowrap}
+tr.row{cursor:pointer}
+tr.row:hover td{background:#FFFBF5}
+.lvl{font-weight:700}
+.warn{color:#8A3B1E;font-weight:700}
+.muted{color:#5A5147}
+.detail td{background:#FFFBF5;padding:16px 18px}
+.dgrid{display:flex;flex-wrap:wrap;gap:20px}
+.dgrid>div{flex:1 1 320px;min-width:0}
+.dgrid h4{font-family:'Quicksand';font-size:16px;margin-bottom:8px}
+.mini{width:100%;font-size:13px}
+.mini td{padding:5px 6px;border-bottom:1px solid #F0E4CE}
+.pill{font:700 11px 'DM Sans';padding:3px 8px;border-radius:100px;white-space:nowrap}
+.pill.new{background:#FCE9DC;color:#8A3B1E}
+.pill.played{background:#E4F0F2;color:#1F6676}
+.pill.mastered{background:#2F8FA6;color:#fff}
+.miss{list-style:none;display:flex;flex-direction:column;gap:5px;font-size:13px}
+.miss li{background:#fff;border:1px solid #F0E4CE;border-radius:8px;padding:6px 9px}
+.btn{display:inline-block;font:700 13px 'DM Sans';padding:8px 14px;border-radius:100px;background:#D9724C;color:#fff;margin-top:10px}
+.btn:hover{color:#fff;background:#C15B37}
+@media(max-width:760px){nav,.container{padding-left:16px;padding-right:16px}}
+</style>
+</head>
+<body>
+<nav>
+  <span class="title">Coach view</span>
+  <span class="spacer"></span>
+  <a href="/portal-home.html">New dashboard (preview)</a>
+  <a href="/portal-dashboard.html">Dashboard</a>
+  <a href="/portal-admin.html">Admin</a>
+</nav>
+
+<div class="container">
+  <p class="intro">Points, levels and practice for every student, worked out live from what they do in the portal. Students can't see this page. Recording started on <b>8 December 2026</b>, so practice from before then shows as not started. Click a student for their lessons and the items they keep missing.</p>
+  <div id="state">Loading students…</div>
+  <div class="cw-card tw" id="table-wrap" style="display:none">
+    <table>
+      <thead><tr>
+        <th>Student</th><th>Level</th><th>Pontos</th><th>Lessons</th><th>Practised</th><th>Mastered</th><th>Notes read</th><th>Streak</th><th>Review pile</th><th>No practice</th><th>Last active</th>
+      </tr></thead>
+      <tbody id="rows"></tbody>
+    </table>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+<script>
+const SUPABASE_URL  = 'https://zsgnggtwfxyqzvrnlaqg.supabase.co'
+const SUPABASE_ANON = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InpzZ25nZ3R3Znh5cXp2cm5sYXFnIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODEwOTYzMzIsImV4cCI6MjA5NjY3MjMzMn0.7iclLaCjyejXHmCcWAJvRJTICrCGt7ks5LieRY0Z9aM'
+const sb = supabase.createClient(SUPABASE_URL, SUPABASE_ANON)
+const RECORDING_FROM = '2026-12-08'
+const MONTHS = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec']
+let data = []
+
+function esc(s) { return String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;') }
+function fmt(n) { return Math.round(n || 0).toLocaleString('en-GB') }
+function shortDate(iso) { const [y, m, d] = String(iso).slice(0, 10).split('-'); return (+d) + ' ' + MONTHS[(+m) - 1] + (y !== '2026' ? ' ' + y : '') }
+function ago(ts) {
+  if (!ts) return '<span class="muted">never</span>'
+  const days = Math.floor((Date.now() - new Date(ts)) / 86400000)
+  return days <= 0 ? 'today' : days === 1 ? 'yesterday' : days + ' days ago'
+}
+
+async function init() {
+  const { data: { session } } = await sb.auth.getSession()
+  if (!session) { window.location.href = '/portal.html'; return }
+  const { data: me } = await sb.from('profiles').select('role').eq('id', session.user.id).single()
+  if (me?.role !== 'admin') { window.location.href = '/portal-dashboard.html'; return }
+
+  const { data: students } = await sb.from('profiles').select('id,full_name,email').eq('role', 'student').order('full_name')
+  const results = await Promise.all((students || []).map(async s => {
+    const { data: p, error } = await sb.rpc('student_progress', { p_student: s.id })
+    return { s, p: error ? null : p }
+  }))
+  data = results.filter(r => r.p).sort((a, b) => (b.p.total - a.p.total) || String(a.s.full_name).localeCompare(b.s.full_name))
+  render()
+}
+
+function render() {
+  document.getElementById('rows').innerHTML = data.map((r, i) => {
+    const p = r.p, ls = p.lessons || []
+    const withPractice = ls.filter(l => l.has_practice)
+    const practised = withPractice.filter(l => l.status !== 'new').length
+    const noPractice = ls.filter(l => !l.has_practice && l.date >= '2026-07-01').length
+    const read = ls.filter(l => l.read).length
+    return `<tr class="row" onclick="toggle(${i})">
+      <td><b>${esc(r.s.full_name || r.s.email)}</b></td>
+      <td class="lvl">${esc(p.level)}</td>
+      <td class="n">${fmt(p.total)}</td>
+      <td class="n">${ls.length}</td>
+      <td class="n">${practised} / ${withPractice.length}</td>
+      <td class="n">${p.mastered_count}</td>
+      <td class="n">${read}</td>
+      <td class="n">${p.streak_days ? p.streak_days + ' d' : '—'}</td>
+      <td class="n">${(p.review || []).length}</td>
+      <td class="n ${noPractice ? 'warn' : ''}">${noPractice || '—'}</td>
+      <td>${ago(p.last_active)}</td>
+    </tr>
+    <tr class="detail" id="d${i}" style="display:none"><td colspan="11">${detail(r)}</td></tr>`
+  }).join('')
+  document.getElementById('state').style.display = 'none'
+  document.getElementById('table-wrap').style.display = 'block'
+}
+
+function toggle(i) { const el = document.getElementById('d' + i); el.style.display = el.style.display === 'none' ? 'table-row' : 'none' }
+
+function detail(r) {
+  const p = r.p
+  const lessons = (p.lessons || []).slice(0, 15).map(l => {
+    const practice = l.sprints ? l.sprints.length + ' sprint' + (l.sprints.length > 1 ? 's' : '') : l.word_deck ? 'word deck' : '<span class="warn">none</span>'
+    return `<tr><td>${shortDate(l.date)}</td><td>${esc(l.title)}</td><td>${practice}</td><td>${l.read ? 'read' : '—'}</td>
+      <td><span class="pill ${l.status}">${l.status}</span></td><td class="n">${l.points}</td></tr>`
+  }).join('')
+  const count = {}
+  ;(p.review || []).forEach(x => { count[x.q] = (count[x.q] || 0) + 1 })
+  const missed = Object.keys(count).slice(0, 12).map(q => `<li>${esc(q)}</li>`).join('')
+  return `<div class="dgrid">
+    <div><h4>Lessons (latest 15)</h4><table class="mini"><tbody>${lessons}</tbody></table></div>
+    <div>
+      <h4>Still to review</h4>
+      ${missed ? `<ul class="miss">${missed}</ul>` : '<p class="muted" style="font-size:13px">Nothing missed yet.</p>'}
+      <p class="muted" style="font-size:13px;margin-top:12px">Lesson points ${fmt(p.lesson_points)} · extras ${fmt(p.extra_points)} · active on ${p.active_days} day${p.active_days === 1 ? '' : 's'}</p>
+      <a class="btn" href="/portal-home.html?student=${r.s.id}">See their dashboard →</a>
+    </div>
+  </div>`
+}
+
+init()
+</script>
+</body>
+</html>
