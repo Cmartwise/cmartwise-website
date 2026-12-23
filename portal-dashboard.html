@@ -278,7 +278,7 @@ async function init() {
     document.getElementById('recent-tests').innerHTML = tests.map(t => `
       <div class="test-row" onclick="window.location='/portal-tests.html'">
         <div><div class="note-date">${formatDate(t.completed_at)} · ${t.test_type} — ${t.section}</div></div>
-        <span class="test-score">${t.score !== null ? Math.round(t.score) + '/100' : 'Unscored'}</span>
+        <span class="test-score">${t.score !== null ? Math.round(t.score) + '/100' : 'With your Coach'}</span>
       </div>
     `).join('')
   }
