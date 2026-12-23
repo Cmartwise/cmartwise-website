@@ -263,7 +263,7 @@ nav{position:sticky;top:0;z-index:100;display:flex;align-items:center;gap:20px;p
   <!-- ── SETUP SCREEN ── -->
   <div class="screen active" id="screen-setup">
     <h1 class="setup-title">Choose your test</h1>
-    <p class="setup-sub">AI-generated practice tests with real timing, oral comprehension, speaking tasks, and personalised feedback.</p>
+    <p class="setup-sub">AI-generated practice tests with real timing, oral comprehension, and speaking tasks. Right-or-wrong answers are scored for you; your Coach marks your writing and speaking.</p>
 
     <div class="config-section">
       <span class="config-label">Exam type</span>
@@ -325,7 +325,7 @@ nav{position:sticky;top:0;z-index:100;display:flex;align-items:center;gap:20px;p
           <div class="section-icon">🎙️</div>
           <div>
             <div class="section-info-name">Speaking</div>
-            <div class="section-info-desc">Record + AI evaluates</div>
+            <div class="section-info-desc">Record for your Coach, or do it live</div>
           </div>
         </div>
       </div>
@@ -435,14 +435,15 @@ nav{position:sticky;top:0;z-index:100;display:flex;align-items:center;gap:20px;p
 const SUPABASE_URL       = 'https://zsgnggtwfxyqzvrnlaqg.supabase.co'
 const SUPABASE_ANON      = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InpzZ25nZ3R3Znh5cXp2cm5sYXFnIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODEwOTYzMzIsImV4cCI6MjA5NjY3MjMzMn0.7iclLaCjyejXHmCcWAJvRJTICrCGt7ks5LieRY0Z9aM'
 const GENERATE_TEST_FN   = 'https://zsgnggtwfxyqzvrnlaqg.supabase.co/functions/v1/generate-test'
-const EVALUATE_SPEAKING_FN = 'https://zsgnggtwfxyqzvrnlaqg.supabase.co/functions/v1/evaluate-speaking'
+// Speaking is never scored by AI: the student records it for the Coach or books it live.
+const COACH_BOOKING_URL = 'https://calendar.app.google/zJkZwucZN9feZk6K6'
 const sb = supabase.createClient(SUPABASE_URL, SUPABASE_ANON)
 
 let currentUser = null, sbSession = null
 let selectedTest = 'CIPLE', selectedSection = 'reading'
 let testData = null, answers = {}, currentQ = 0, timerInterval = null
 let timeLeft = 0, totalTime = 0
-let speechRecognition = null, transcripts = {}
+let recordings = {}  // key: part_prompt -> { blob, url, seconds }
 
 async function logout() { await sb.auth.signOut(); window.location.href = '/portal.html' }
 
@@ -594,7 +595,8 @@ function sanitiseTestData() {
 }
 
 function setupTest() {
-  answers = {}; currentQ = 0; transcripts = {}
+  stopRecording(); Object.values(recordings).forEach(x => URL.revokeObjectURL(x.url))
+  answers = {}; currentQ = 0; recordings = {}
   // Per-test state, not per-session: without this reset a second listening test
   // in the same sitting inherits "no more plays" from the first one and the
   // student can never hear the audio.
@@ -683,7 +685,7 @@ function renderQuestion() {
   if (selectedSection === 'reading') renderReadingQ(q, content)
   else if (selectedSection === 'listening') renderListeningQ(q, content, questions)
   else if (selectedSection === 'writing') renderWritingQ(q, content)
-  else if (selectedSection === 'speaking') renderSpeakingQ(q, content)
+  else if (selectedSection === 'speaking') { renderSpeakingQ(q, content); Object.keys(recordings).forEach(k => showPlayback(...k.split('_').map(Number))) }
 }
 
 // The generator now returns passages as [{label,text}]. Older payloads (and any
@@ -981,7 +983,7 @@ function updateWordCount(idx) {
   wc.className = 'word-count ' + (testData.no_word_limit ? 'ok' : (count >= (task?.word_count_min || 60) ? 'ok' : 'low'))
 }
 
-let activeRecording = null, mediaRecorder = null
+let activeRecording = null, mediaRecorder = null, recordTimer = null
 
 function renderSpeakingQ(q, container) {
   const isInteraction = q.type === 'interaction'
@@ -997,7 +999,7 @@ function renderSpeakingQ(q, container) {
             <button class="record-btn idle" id="rec-btn-${i}" onclick="toggleRecording(${i}, ${q.speak_time_seconds_per_prompt || 30})">
               🎙️ Record response
             </button>
-            <div class="transcript-box" id="transcript-${i}"></div>
+            <div id="playback-${i}"></div>
           </div>
         `).join('')}
       </div>
@@ -1025,63 +1027,94 @@ function renderSpeakingQ(q, container) {
         <button class="record-btn idle" id="rec-btn-0" onclick="toggleRecording(0, ${speakTime})">
           🎙️ Start recording (${speakTime}s)
         </button>
-        <div class="transcript-box" id="transcript-0"></div>
+        <div id="playback-0"></div>
       </div>
     `
   }
 }
 
-function toggleRecording(idx, maxSeconds) {
-  const btn = document.getElementById('rec-btn-' + idx)
-  const box = document.getElementById('transcript-' + idx)
+function showPlayback(part, idx) {
+  if (part !== currentQ) return
+  const rec = recordings[`${part}_${idx}`]
+  const box = document.getElementById('playback-' + idx), btn = document.getElementById('rec-btn-' + idx)
+  if (!rec || !box || !btn) return
+  btn.className = 'record-btn done'; btn.textContent = '✓ Recorded. Record again?'
+  box.innerHTML = `<audio controls src="${rec.url}" style="width:100%;margin-top:.6rem"></audio>`
+}
 
-  if (!('webkitSpeechRecognition' in window || 'SpeechRecognition' in window)) {
-    btn.textContent = '⚠ Speech recognition not supported in this browser. Use Chrome.'; return
+function stopRecording() {
+  clearTimeout(recordTimer)
+  if (mediaRecorder && mediaRecorder.state !== 'inactive') mediaRecorder.stop()
+}
+
+// Records real audio on the student's own device. Nothing is uploaded or
+// transcribed: the student sends the files to the Coach from the results screen.
+async function toggleRecording(idx, maxSeconds) {
+  if (activeRecording === idx) { stopRecording(); return }
+  if (activeRecording !== null) return
+  const part = currentQ, btn = document.getElementById('rec-btn-' + idx)
+  if (!navigator.mediaDevices?.getUserMedia || !window.MediaRecorder) {
+    btn.textContent = '⚠ This browser cannot record. You can do this part live with your Coach.'; return
   }
-
-  if (activeRecording === idx) {
-    speechRecognition?.stop()
+  activeRecording = idx
+  let stream
+  try { stream = await navigator.mediaDevices.getUserMedia({ audio: true }) }
+  catch (e) { activeRecording = null; btn.textContent = '⚠ Allow the microphone, then tap here again'; return }
+  const chunks = [], started = Date.now()
+  mediaRecorder = new MediaRecorder(stream)
+  mediaRecorder.ondataavailable = e => { if (e.data.size) chunks.push(e.data) }
+  mediaRecorder.onstop = () => {
+    stream.getTracks().forEach(t => t.stop())
     activeRecording = null
-    btn.className = 'record-btn done'; btn.textContent = '✓ Recorded'
-    const t = answers[`speak_${currentQ}_${idx}`] || ''
-    if (t) { box.textContent = t; box.classList.add('show') }
+    if (!chunks.length) return
+    const key = `${part}_${idx}`, blob = new Blob(chunks, { type: chunks[0].type || 'audio/webm' })
+    if (recordings[key]) URL.revokeObjectURL(recordings[key].url)
+    recordings[key] = { blob, url: URL.createObjectURL(blob), seconds: Math.round((Date.now() - started) / 1000) }
+    showPlayback(part, idx)
+  }
+  mediaRecorder.start()
+  btn.className = 'record-btn recording'; btn.textContent = `⏺ Recording… tap to stop (${maxSeconds}s max)`
+  recordTimer = setTimeout(stopRecording, maxSeconds * 1000)
+}
+
+function recordingFiles() {
+  return Object.keys(recordings).sort().map(k => {
+    const [part, idx] = k.split('_').map(Number), blob = recordings[k].blob
+    const ext = blob.type.includes('mp4') ? 'm4a' : blob.type.includes('ogg') ? 'ogg' : 'webm'
+    return new File([blob], `${selectedTest} Speaking part ${part + 1}-${idx + 1}.${ext}`, { type: blob.type })
+  })
+}
+
+async function sendRecordings() {
+  const files = recordingFiles(), note = document.getElementById('send-note')
+  if (navigator.canShare?.({ files })) {
+    try { await navigator.share({ files, title: `${selectedTest} Speaking` }); note.textContent = 'Sent? Your Coach will listen and reply with your evaluation.' }
+    catch (e) { if (e.name !== 'AbortError') note.textContent = 'That did not work. Use the download button instead.' }
     return
   }
+  downloadRecordings()
+}
 
-  activeRecording = idx
-  btn.className = 'record-btn recording'; btn.textContent = `⏺ Recording… (${maxSeconds}s max)`
+function downloadRecordings() {
+  recordingFiles().forEach(f => {
+    const a = document.createElement('a'); a.href = URL.createObjectURL(f); a.download = f.name
+    document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 60000)
+  })
+  document.getElementById('send-note').textContent = 'Downloaded. Now send the files to your Coach on WhatsApp or by email.'
+}
 
-  const SR = window.SpeechRecognition || window.webkitSpeechRecognition
-  speechRecognition = new SR()
-  speechRecognition.continuous = true
-  speechRecognition.interimResults = true
-  speechRecognition.lang = ['IELTS','GRE'].includes(selectedTest) ? 'en-GB' : 'pt-PT'
-
-  let finalTranscript = ''
-  speechRecognition.onresult = (e) => {
-    let interim = ''
-    for (let i = e.resultIndex; i < e.results.length; i++) {
-      if (e.results[i].isFinal) finalTranscript += e.results[i][0].transcript + ' '
-      else interim += e.results[i][0].transcript
-    }
-    box.textContent = finalTranscript + interim
-    box.classList.add('show')
-  }
-  speechRecognition.onend = () => {
-    if (activeRecording === idx) {
-      activeRecording = null
-      btn.className = 'record-btn done'; btn.textContent = '✓ Recorded'
-    }
-    answers[`speak_${currentQ}_${idx}`] = finalTranscript.trim()
-    transcripts[`${currentQ}_${idx}`] = finalTranscript.trim()
-  }
-  speechRecognition.start()
-
-  setTimeout(() => {
-    if (activeRecording === idx) {
-      speechRecognition?.stop()
-    }
-  }, maxSeconds * 1000)
+// The task and the student's full answer, kept for the Coach. 'short' items are
+// shown with the answer and never scored, both here and in the admin page.
+function buildCoachDetail() {
+  const item = (question, answer) => ({ question, type: 'short', student_answer: answer || null, correct_answer: null, is_correct: null, explanation: null })
+  if (selectedSection === 'writing') return getQuestions().map((q, i) => item(q.prompt || '', String(answers[i] || '').trim()))
+  return getQuestions().flatMap((q, part) => {
+    const prompts = q.type === 'interaction' ? (q.prompts || []).map(x => x.question) : [q.topic || q.scene_description || '']
+    return prompts.map((t, idx) => {
+      const rec = recordings[`${part}_${idx}`]
+      return item([q.instruction, t].filter(Boolean).join(' | '), rec ? `Recorded (${rec.seconds} s)` : 'Not recorded')
+    })
+  })
 }
 
 function toggleMark() {
@@ -1156,8 +1189,9 @@ async function submitTest() {
 
 async function finishTest(bankedDetail) {
   clearInterval(timerInterval)
+  if (mediaRecorder && mediaRecorder.state !== 'inactive') await new Promise(done => { mediaRecorder.addEventListener('stop', done, { once: true }); stopRecording() })
   showScreen('loading')
-  document.getElementById('loading-text').textContent = 'Evaluating your answers…'
+  document.getElementById('loading-text').textContent = ['writing', 'speaking'].includes(selectedSection) ? 'Saving your answers…' : 'Evaluating your answers…'
 
   const timeTaken = totalTime - timeLeft
   let score = 0, feedback = null, breakdown = {}, detail = null
@@ -1180,43 +1214,25 @@ async function finishTest(bankedDetail) {
           if (set.length) breakdown[named[k]] = `${set.filter(d => d.is_correct).length}/${set.length}`
         })
       }
-    } else if (selectedSection === 'writing') {
-      if (testData.no_word_limit) {
-        // ETS publishes no length requirement for the Issue task and its rubric
-        // contains no length criterion, so there is nothing here this app can
-        // honestly score. Report the essay's size as a fact and leave the
-        // judgement to Cédric.
-        const wc = String(answers[0] || '').trim().split(/\s+/).filter(Boolean).length
-        score = 0
-        breakdown = { 'Words written': wc, 'Scored by': 'Cédric' }
-      } else {
-        score = await scoreWriting()
-        // Word count is all this can honestly measure without a marker in the
-        // loop — labelling it "Vocabulary"/"Grammar" implied a judgement the app
-        // never made, and a student could hit 100 by padding to the word count.
-        breakdown = { 'Length target': Math.round(score) + '%' }
-      }
-    } else if (selectedSection === 'speaking') {
-      const result = await scoreSpeaking()
-      score = result.overall_score || 0
-      breakdown = result.scores || {}
-      feedback = result
+    } else {
+      score = null
+      detail = buildCoachDetail()
     }
 
-    await sb.from('test_sessions').insert({
+    const { error: saveError } = await sb.from('test_sessions').insert({
       student_id: currentUser.id,
       test_type: selectedTest,
       section: selectedSection,
       score,
-      feedback: feedback?.coach_note || null,
       duration_sec: timeTaken,
       detail
     })
+    if (saveError && score === null) throw new Error('your answers were not saved. ' + saveError.message)
 
-    showResults(score, breakdown, feedback, detail)
+    score === null ? showWithCoach(detail) : showResults(score, breakdown, feedback, detail)
   } catch(e) {
-    alert('Could not evaluate: ' + e.message)
-    showScreen('setup')
+    alert('Something went wrong: ' + e.message + '\n\nYour answers are still here. Copy or download them, then try submitting again.')
+    showScreen('test')
   }
 }
 
@@ -1307,55 +1323,6 @@ function scoreFromDetail(detail) {
   return Math.round((correct / gradable.length) * 100)
 }
 
-async function scoreWriting() {
-  const tasks = getQuestions()
-  let total = 0
-  tasks.forEach((t, i) => {
-    const text = (answers[i] || '').trim()
-    const wc = text.split(/\s+/).filter(Boolean).length
-    if (t.type === 'rewrite') {
-      total += wc >= 3 ? 1 : 0
-      return
-    }
-    const min = t.word_count_min || 60
-    const pct = Math.min(1, wc / min)
-    total += pct
-  })
-  return Math.round((total / Math.max(tasks.length, 1)) * 100)
-}
-
-async function scoreSpeaking() {
-  const parts = getQuestions()
-  const allTranscripts = Object.entries(transcripts).map(([k, t]) => t).join(' ')
-
-  if (!allTranscripts.trim()) return { overall_score: 0, coach_note: 'No speech was recorded.' }
-
-  // Every part's task, not just part 1: the transcript being sent covers the
-  // whole test, so handing the evaluator only "Fala sobre ti." made it judge a
-  // roleplay and a negotiation against an introduction prompt.
-  const promptContext = parts
-    .map((p, i) => `Part ${i + 1} (${p.type || 'speaking'}): ${p.topic || p.instruction || ''}`)
-    .filter(s => s.trim())
-    .join('\n')
-
-  const res = await fetch(EVALUATE_SPEAKING_FN, {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      'Authorization': 'Bearer ' + sbSession?.access_token
-    },
-    body: JSON.stringify({
-      transcript: allTranscripts,
-      prompt: promptContext,
-      language: ['IELTS','GRE'].includes(selectedTest) ? 'English' : 'Portuguese',
-      level: selectedTest,
-      rubric: testData.evaluation_rubric || {}
-    })
-  })
-  if (!res.ok) throw new Error('Evaluation failed')
-  return await res.json()
-}
-
 // The result used to be labelled on one universal CEFR ladder, so 90% on a
 // CIPLE paper reported "C1+" — a level an A2 exam cannot possibly evidence, and
 // the same nonsense on GRE. Each exam now reports in its own currency.
@@ -1388,9 +1355,6 @@ function resultVerdict(score) {
   // raw score is — the number of questions answered correctly — and refuse to
   // invent the scaled number.
   if (selectedTest === 'GRE') {
-    if (selectedSection === 'writing') {
-      return { band: 'Not machine-scored', title: 'The Issue essay is marked by Cédric against the 0–6 rubric' }
-    }
     return {
       band: `${s}% correct`,
       title: s >= 80 ? 'Strong verbal accuracy' : s >= 60 ? 'Solid, keep drilling' : 'Worth more practice',
@@ -1400,7 +1364,28 @@ function resultVerdict(score) {
   return { band: `${s}%`, title: s >= 70 ? 'Good work!' : 'Keep practising' }
 }
 
+function showWithCoach(detail) {
+  const speaking = selectedSection === 'speaking', count = Object.keys(recordings).length
+  document.getElementById('score-circle').style.display = 'none'
+  document.getElementById('result-band').textContent = 'With your Coach'
+  document.getElementById('result-title').textContent = speaking ? 'Your Coach marks your speaking' : 'Your writing is saved for your Coach'
+  document.getElementById('results-breakdown').innerHTML = ''
+  document.getElementById('results-feedback').innerHTML = `<div class="feedback-section">
+    <div class="feedback-title">What happens next</div>
+    ${speaking ? `
+      <p style="font-size:.9rem;line-height:1.6">${count ? `Send your ${count} recording${count > 1 ? 's' : ''} now. They are only on this device and disappear when you leave this page.` : 'You did not record anything. You can do your speaking test live instead.'}</p>
+      ${count ? `<button class="restart-btn" onclick="sendRecordings()">Send recordings to my Coach</button>
+      <button class="mark-btn" style="margin-top:.6rem" onclick="downloadRecordings()">Download them instead</button>` : ''}
+      <p id="send-note" role="status" style="font-size:.85rem;color:var(--muted);margin-top:.6rem"></p>
+      <p style="font-size:.9rem;line-height:1.6;margin-top:.8rem">Would you rather speak live? <a href="${COACH_BOOKING_URL}" target="_blank" rel="noopener">Book a speaking test with your Coach</a></p>`
+    : '<p style="font-size:.9rem;line-height:1.6">Your Coach reads and marks it personally, so there is no automatic score. You will go through it together.</p>'}
+  </div>`
+  document.getElementById('results-review').innerHTML = renderReview(detail)
+  showScreen('results')
+}
+
 function showResults(score, breakdown, feedback, detail) {
+  document.getElementById('score-circle').style.display = ''
   document.getElementById('result-score').textContent = Math.round(score)
   document.getElementById('score-circle').style.background =
     `conic-gradient(#D9724C ${Math.round((score/100)*360)}deg, #F0E4CE 0)`
@@ -1418,41 +1403,12 @@ function showResults(score, breakdown, feedback, detail) {
   `).join('')
 
   const feedbackEl = document.getElementById('results-feedback')
-  if (feedback) {
-    feedbackEl.innerHTML = `
-      ${feedback.strengths?.length ? `
-        <div class="feedback-section">
-          <div class="feedback-title">✓ What went well</div>
-          <ul class="feedback-list">${feedback.strengths.map(s => `<li>${esc(s)}</li>`).join('')}</ul>
-        </div>
-      ` : ''}
-      ${feedback.improvements?.length ? `
-        <div class="feedback-section">
-          <div class="feedback-title">→ What to work on</div>
-          <ul class="feedback-list">${feedback.improvements.map(s => `<li>${esc(s)}</li>`).join('')}</ul>
-        </div>
-      ` : ''}
-      ${feedback.corrected_excerpt ? `
-        <div class="feedback-section">
-          <div class="feedback-title">Corrected example</div>
-          <div style="font-size:.88rem;color:var(--ink);line-height:1.6">${esc(feedback.corrected_excerpt)}</div>
-        </div>
-      ` : ''}
-      ${feedback.coach_note ? `<div class="coach-note">"${esc(feedback.coach_note)}"<br><br>— Cédric</div>` : ''}
-    `
-  } else {
-    feedbackEl.innerHTML = selectedSection === 'writing' ? `
-      <div class="feedback-section">
-        <div class="feedback-title">About this score</div>
-        <p style="font-size:.9rem;color:var(--muted);line-height:1.6">This only measures whether you hit the length the real exam asks for — nothing here has judged your grammar, vocabulary or structure. Bring the text to your next session with Cédric for the marking that counts.</p>
-      </div>
-    ` : `
+  feedbackEl.innerHTML = `
       <div class="feedback-section">
         <div class="feedback-title">Result</div>
         <p style="font-size:.9rem;color:var(--muted)">Score: ${Math.round(score)}%. Check your coaching notes and resources to work on areas that felt difficult.</p>
       </div>
     `
-  }
 
   document.getElementById('results-review').innerHTML = renderReview(detail)
 
