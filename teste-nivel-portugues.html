@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="robots" content="noindex,nofollow">
-<title>Teste de Nível de Português — CmartWise</title>
+<title>Teste de Nível de Português — Cmartwise</title>
 <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700&family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet">
 <style>
   :root{
@@ -103,6 +103,7 @@
   ol.tasks>li{margin-bottom:16px}
   @media print{ #bar,#nav{display:none!important} .card{break-inside:avoid} }
 </style>
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
 </head>
 <body>
 
@@ -116,7 +117,7 @@
 <!-- ================= INTRO ================= -->
 <div id="intro"><div class="wrap">
 <div class="card">
-  <span class="tag">CmartWise · Português Europeu</span>
+  <span class="tag">Cmartwise · Português Europeu</span>
   <h1>Teste de Nível de Português</h1>
   <p style="font-size:1.05rem">A placement test in <b>European Portuguese</b>, mapped to the Common European Framework (CEFR), levels A1 to C2.<br><span class="pt">Um teste de nivelamento em português europeu, alinhado com o Quadro Europeu Comum de Referência, do nível A1 ao C2.</span></p>
 
@@ -127,9 +128,9 @@
     <tr><td>3</td><td>Reading — <span class="pt">Compreensão da leitura</span></td><td>17</td><td>16 min</td></tr>
     <tr><td>4</td><td>Listening — <span class="pt">Compreensão do oral</span></td><td>9</td><td>11 min</td></tr>
     <tr><td>5</td><td>Writing — <span class="pt">Produção escrita</span></td><td>2 tasks</td><td>20 min</td></tr>
-    <tr><td>—</td><td>Speaking — <span class="pt">Produção oral</span> (teacher-led, prompt sheet in the report)</td><td>4 stages</td><td>~12 min</td></tr>
+    <tr><td>—</td><td>Speaking — <span class="pt">Produção oral</span> (coach-led, prompt sheet in the report)</td><td>4 stages</td><td>~12 min</td></tr>
   </table>
-  <p><b>67 minutes on screen</b>, plus a speaking interview the teacher runs separately.</p>
+  <p><b>67 minutes on screen</b>, plus a speaking interview your coach runs separately.</p>
 
   <h3>How the level is calculated</h3>
   <p>Every one of the 71 auto-scored items is tagged with a CEFR level. Your placement is the highest level at which you answer <b>at least 60%</b> correctly <i>while</i> scoring <b>70% or more</b> at every level below it. This prevents a lucky guess at C1 from outranking gaps at B1 — real ability is cumulative, and so is the score.</p>
@@ -139,7 +140,7 @@
 
   <h3>Before you start · <span class="pt">Antes de começar</span></h3>
   <ul>
-    <li>No dictionary, no translator, no help. A wrong answer tells your teacher more than a borrowed right one.<br><span class="pt">Sem dicionário, sem tradutor, sem ajuda. Uma resposta errada diz mais ao seu professor do que uma resposta emprestada.</span></li>
+    <li>No dictionary, no translator, no help. A wrong answer tells your coach more than a borrowed right one.<br><span class="pt">Sem dicionário, sem tradutor, sem ajuda. Uma resposta errada diz mais ao seu coach do que uma resposta emprestada.</span></li>
     <li>If you do not know, guess — nothing is deducted for a wrong answer.<br><span class="pt">Se não souber, adivinhe — não há penalização por resposta errada.</span></li>
     <li>The test gets harder as it goes. Reaching the end of a section with no idea what you are reading is normal and expected.<br><span class="pt">O teste vai ficando mais difícil. É normal chegar ao fim de uma secção sem perceber tudo.</span></li>
     <li>Section 4 uses your computer's speech voice. <b>Turn your sound on and test it below.</b><br><span class="pt">A secção 4 usa a voz do computador. Ligue o som e teste-o em baixo.</span></li>
@@ -152,7 +153,7 @@
   </div>
 
   <p style="margin-top:22px"><button class="btn big" id="btnStart">Começar o teste · Begin</button></p>
-  <p style="font-size:.82rem;color:var(--muted);margin-top:14px">CmartWise · cmartwise-coaching.eu — teste de nivelamento interno. Levels map to the CAPLE exam ladder: A2 → CIPLE, B1 → DEPLE, B2 → DIPLE.</p>
+  <p style="font-size:.82rem;color:var(--muted);margin-top:14px">Cmartwise · cmartwise-coaching.eu — teste de nivelamento interno. Levels map to the CAPLE exam ladder: A2 → CIPLE, B1 → DEPLE, B2 → DIPLE.</p>
 </div>
 </div></div>
 
@@ -505,7 +506,7 @@ function render(){
       h += "<div class='plays'>Audições usadas: " + pc + " / 2</div>";
       if(voiceKind === "pt-BR") h += "<div class='plays'>⚠ voz brasileira · Brazilian voice</div>";
     }
-    h += "<div style='margin-top:12px'><button class='btn sec2' id='btnScript' style='font-size:.78rem;padding:6px 12px'>Mostrar transcrição (o professor lê) · Show transcript</button></div>";
+    h += "<div style='margin-top:12px'><button class='btn sec2' id='btnScript' style='font-size:.78rem;padding:6px 12px'>Mostrar transcrição (o coach lê) · Show transcript</button></div>";
     h += "<div id='scriptHold' style='display:none;margin-top:12px;text-align:left;background:rgba(255,255,255,.12);padding:12px 16px;border-radius:8px;font-size:.92rem'>" + c.text + "</div>";
     h += "</div>";
   }
@@ -669,7 +670,7 @@ function showReview(){
   h += "<div class='note'><b>Três coisas a procurar no português europeu especificamente:</b> colocação dos pronomes (<i>chamo-me</i> e não <i>me chamo</i>; próclise depois de <i>não</i>, <i>que</i>, <i>quem</i>, <i>já</i>); <i>estar a + infinitivo</i> em vez do gerúndio; e o uso do <i>tu</i> ou do <i>você</i> mantido de forma coerente do princípio ao fim do texto. Uma troca a meio é muito comum e vale a pena assinalar.</div></div>";
 
   /* speaking */
-  h += "<div class='card'><h2>Produção oral · Speaking interview</h2><p class='directions'>Para o professor conduzir ao vivo, cerca de 12 minutos. Suba de fase enquanto o aluno se aguentar; pare uma fase depois de ele deixar de conseguir. · <b>Teacher-led, about 12 minutes. Climb while the student copes; stop one stage after they stop coping.</b></p>";
+  h += "<div class='card'><h2>Produção oral · Speaking interview</h2><p class='directions'>Para o coach conduzir ao vivo, cerca de 12 minutos. Suba de fase enquanto o aluno se aguentar; pare uma fase depois de ele deixar de conseguir. · <b>Teacher-led, about 12 minutes. Climb while the student copes; stop one stage after they stop coping.</b></p>";
   h += "<ol class='tasks'>"
     + "<li><b>Fase 1 — Aquecimento <span class='lvlchip'>A1–A2</span></b> · 2 min<br>Fale-me um pouco de si. Onde vive? O que faz? · Como é o seu dia normal? · Porque decidiu aprender português?<br><span class='pt'>Looking for: present tense, basic personal vocabulary, whether they can hold a turn at all.</span></li>"
     + "<li><b>Fase 2 — Narrar e descrever <span class='lvlchip'>B1</span></b> · 3 min<br>Conte-me uma viagem de que gostou muito. O que aconteceu? · Descreva a sua cidade a alguém que nunca lá foi. · O que fez no fim de semana passado?<br><span class='pt'>Looking for: pretérito perfeito vs imperfeito, connectors beyond “e / depois”, whether they can sustain 30 seconds unprompted.</span></li>"
