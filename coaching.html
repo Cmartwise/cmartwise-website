@@ -60,6 +60,14 @@ footer a{font:600 13px 'DM Sans';color:#5A5147}
   .hero-grid{grid-template-columns:1fr!important}
   .grid-2,.grid-3,.grid-4{grid-template-columns:1fr!important}
 }
+.m-menu{display:none;position:relative}
+.m-menu summary{list-style:none;cursor:pointer;font:700 15px 'Quicksand',sans-serif;color:#fff;background:#B94F2B;padding:11px 20px;border-radius:100px}
+.m-menu summary::-webkit-details-marker{display:none}
+.m-panel{position:absolute;right:0;top:calc(100% + 10px);width:min(300px,calc(100vw - 48px));background:#fff;border-radius:20px;box-shadow:0 14px 40px rgba(58,51,44,.24);padding:10px;z-index:60}
+.m-panel a{display:block;padding:13px 16px;font:600 16px 'DM Sans',sans-serif;color:#3A332C;border-radius:12px}
+.m-panel a.on{color:#B94F2B;background:#FBF3E7}
+.m-panel .m-lang{display:flex;gap:4px;border-top:1px solid #F0E2CC;margin-top:8px;padding-top:8px}.m-panel .m-lang a{flex:1;text-align:center;padding:11px 4px;font-size:14px}
+@media(max-width:860px){h1{font-size:36px!important}.m-menu{display:block}nav{flex-wrap:nowrap}nav .nav-right{display:none}}
 </style>
 </head>
 <body>
@@ -95,6 +103,7 @@ footer a{font:600 13px 'DM Sans';color:#5A5147}
       <a href="/portal.html">Student portal</a>
       <a href="https://calendar.app.google/zJkZwucZN9feZk6K6" class="book-pill">Book a free call</a>
     </div>
+<details class="m-menu"><summary>Menu</summary><div class="m-panel"><a href="/coaching.html" class="on">Full Fluency Programme</a><a href="/ielts.html">IELTS · Academic and General</a><a href="/ciple.html">CIPLE · Citizenship (A2)</a><a href="/diple.html">DIPLE · Advanced (B2)</a><a href="/gre.html">GRE · Graduate school</a><a href="/upcoming.html">Upcoming</a><a href="/portal.html">Student portal</a><a href="https://calendar.app.google/zJkZwucZN9feZk6K6">Book a free call</a><div class="m-lang"><a href="/" class="on">EN</a><a href="/index_pt.html">PT</a><a href="/index_es.html">ES</a><a href="/index_fr.html">FR</a></div></div></details>
   </nav>
 
   <section class="hero-grid" style="display:grid;grid-template-columns:1.1fr .9fr;gap:48px;align-items:center;padding:36px 56px 72px">
