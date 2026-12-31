@@ -76,6 +76,8 @@ nav{position:sticky;top:0;z-index:100;display:flex;align-items:center;gap:20px;p
 .note-view-header{margin-bottom:1.5rem;padding-bottom:1.25rem;border-bottom:1px solid var(--border)}
 .note-view-date{font-size:.75rem;color:var(--muted);font-family:ui-monospace,monospace;margin-bottom:.3rem}
 .note-view-title{font-family:'Quicksand';font-weight:700;font-size:1.4rem;color:var(--ink);margin-bottom:.6rem}
+.note-sprint{display:inline-block;margin:.15rem .4rem .6rem 0;font-size:.85rem;font-weight:700;background:var(--primary);color:#fff;border-radius:100px;padding:.5rem 1.05rem;text-decoration:none}
+.note-sprint:hover{background:var(--primary-dark);color:#fff}
 .note-view-tags{display:flex;gap:.4rem;flex-wrap:wrap}
 .note-view-tag{font-size:.75rem;background:var(--sand);color:var(--ink);border-radius:100px;padding:.2rem .7rem}
 
@@ -296,7 +298,7 @@ const SUPABASE_URL  = 'https://zsgnggtwfxyqzvrnlaqg.supabase.co'
 const SUPABASE_ANON = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InpzZ25nZ3R3Znh5cXp2cm5sYXFnIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODEwOTYzMzIsImV4cCI6MjA5NjY3MjMzMn0.7iclLaCjyejXHmCcWAJvRJTICrCGt7ks5LieRY0Z9aM'
 const sb = supabase.createClient(SUPABASE_URL, SUPABASE_ANON)
 
-let currentUser = null, isAdmin = false, allNotes = [], activeTag = null
+let currentUser = null, isAdmin = false, allNotes = [], allSprints = [], activeTag = null
 
 async function logout() { await sb.auth.signOut(); window.location.href = '/portal.html' }
 
@@ -648,7 +650,11 @@ async function loadNotes() {
     if (studentId) query = query.eq('student_id', studentId)
   }
 
-  const { data: notes } = await query
+  const [{ data: notes }, { data: sprints }] = await Promise.all([
+    query,
+    sb.from('resources').select('id,title,student_ids,lesson_date').eq('type', 'tool').not('lesson_date', 'is', null)
+  ])
+  allSprints = sprints || []
   const numbered = (notes || []).map((n, i) => ({ ...n, sessionNumber: i + 1 }))
   allNotes = numbered.reverse()
   renderNoteList()
@@ -685,6 +691,15 @@ function filterTag(tag) {
   renderNoteList()
 }
 
+// A lesson's flash sprint is the one for the same student and the same lesson
+// date. Nothing to fill in by hand: publish the sprint and the link appears.
+function sprintLinks(note) {
+  return allSprints
+    .filter(s => s.lesson_date === note.session_date && (s.student_ids || []).includes(note.student_id))
+    .map(s => `<a class="note-sprint" href="/portal-doc.html?id=${encodeURIComponent(s.id)}">⚡ Flash Sprint: ${esc(s.title.replace(/^Flash Sprint [A-Za-z]+ \d{1,2} - /, ''))}</a>`)
+    .join('')
+}
+
 function showNote(id) {
   const note = allNotes.find(n => n.id === id)
   if (!note) return
@@ -695,6 +710,7 @@ function showNote(id) {
     <div class="note-view-header">
       <div class="note-view-date">Session ${note.sessionNumber} · ${formatDate(note.session_date)}</div>
       <h2 class="note-view-title">${esc(note.title)}</h2>
+      ${sprintLinks(note)}
       ${note.tags?.length ? `<div class="note-view-tags">${note.tags.map(t => `<span class="note-view-tag">${esc(t)}</span>`).join('')}</div>` : ''}
     </div>
     <div class="note-content">${renderMarkdown(note.content || '')}</div>
