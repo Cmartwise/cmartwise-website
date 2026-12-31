@@ -42,6 +42,10 @@ nav{position:sticky;top:0;z-index:100;display:flex;align-items:center;gap:20px;p
 .tab.active{background:var(--primary);color:#fff}
 
 .resource-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:1.1rem}
+.resource-jump{display:flex;gap:.5rem;flex-wrap:wrap;margin-bottom:1.25rem}
+.resource-section{grid-column:1/-1;font-family:'Quicksand';font-weight:700;font-size:1.2rem;color:var(--ink);margin-top:1rem;scroll-margin-top:1rem}
+.resource-section:first-child{margin-top:0}
+.resource-month{grid-column:1/-1;font:700 .95rem 'Quicksand';color:var(--blue);border-bottom:1px solid var(--border);padding-bottom:.35rem;margin-top:.35rem}
 .resource-card{background:#fff;border-radius:var(--radius);padding:1.4rem;box-shadow:var(--shadow);transition:.2s}
 .resource-card:hover{transform:translateY(-2px);box-shadow:0 8px 24px rgba(58,51,44,.12)}
 .resource-icon{font-size:1.4rem;margin-bottom:.5rem}
@@ -209,6 +213,7 @@ nav{position:sticky;top:0;z-index:100;display:flex;align-items:center;gap:20px;p
 
   <div id="resources-tab">
     <a class="add-resource-btn" id="add-resource-btn" style="display:none" href="/portal-admin.html#resources">+ Add resource (admin)</a>
+    <div class="resource-jump" id="resource-jump"></div>
     <div class="resource-grid" id="resource-grid">
       <div class="empty" style="grid-column:1/-1">Loading resources…</div>
     </div>
@@ -312,10 +317,10 @@ async function loadResources() {
   }
 
   const icons = { document:'📄', link:'🔗', video:'🎬', exercise:'✏️', guide:'📋', audio:'🎧', tool:'🔧' }
-  grid.innerHTML = resources.map(r => `
+  const card = r => `
     <div class="resource-card">
       <div class="resource-icon">${icons[r.type] || '📄'}</div>
-      <div class="resource-type">${r.type}</div>
+      <div class="resource-type">${r.type}${r.lesson_date ? ' · ' + lessonDay(r.lesson_date) : ''}</div>
       <div class="resource-title">${esc(r.title)}</div>
       <div class="resource-desc">${esc(r.description || '')}</div>
       ${isAdmin ? adminAudienceBadge(r) : ''}
@@ -330,7 +335,42 @@ async function loadResources() {
         ${isAdmin ? `<button onclick="deleteResource('${r.id}')" title="Delete" style="margin-left:.25rem;font-size:.75rem;color:var(--muted);background:none;border:none;cursor:pointer">✕</button>` : ''}
       </div>
     </div>
-  `).join('')
+  `
+
+  // Flash sprints are listed by the date of the lesson they come from, newest
+  // first, under month headings. The upload date says nothing about the lesson:
+  // older lessons often get their sprint months later.
+  const dated = resources.filter(r => r.type === 'tool' && r.lesson_date)
+    .sort((a, b) => b.lesson_date.localeCompare(a.lesson_date) || a.title.localeCompare(b.title))
+  const anytime = resources.filter(r => r.type === 'tool' && !r.lesson_date)
+  const docs = resources.filter(r => r.type !== 'tool')
+
+  let month = ''
+  const datedHtml = dated.map(r => {
+    const m = lessonMonth(r.lesson_date)
+    const head = m === month ? '' : `<h3 class="resource-month">${m}</h3>`
+    month = m
+    return head + card(r)
+  }).join('')
+
+  const sections = [
+    ['sprints-by-date', 'Flash sprints by lesson date', dated.length, datedHtml],
+    ['sprints-any-time', 'Sprints for any time', anytime.length, anytime.map(card).join('')],
+    ['guides-documents', 'Guides & documents', docs.length, docs.map(card).join('')]
+  ].filter(x => x[2])
+  grid.innerHTML = sections.map(([id, name, , html]) =>
+    `<h2 class="resource-section" id="${id}">${esc(name)}</h2>${html}`).join('')
+  // Buttons, not #links: the page's hashchange handler owns the URL hash.
+  document.getElementById('resource-jump').innerHTML = sections.length < 2 ? '' : sections.map(([id, name, n]) =>
+    `<button class="resource-link" style="cursor:pointer;border:none;font-family:'DM Sans',sans-serif" onclick="document.getElementById('${id}').scrollIntoView({behavior:'smooth'})">${esc(name)} (${n})</button>`).join('')
+}
+
+// lesson_date is a plain date (YYYY-MM-DD); read it as UTC so no time zone shifts the day.
+function lessonDay(d) {
+  return new Date(d + 'T00:00:00Z').toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' })
+}
+function lessonMonth(d) {
+  return new Date(d + 'T00:00:00Z').toLocaleDateString('en-GB', { month: 'long', year: 'numeric', timeZone: 'UTC' })
 }
 
 let allResources = []
